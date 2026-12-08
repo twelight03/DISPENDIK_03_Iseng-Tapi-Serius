@@ -1,0 +1,178 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  /* Fonts */
+  --font-display: "Plus Jakarta Sans", "Public Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Core Surfaces */
+  --bg-canvas: #FAFBFC;
+  --bg-rail: #F1F4F8;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F4F6F9;
+
+  /* Structural and Control Borders */
+  --border-subtle: #D9E0E8;
+  --border-control: #758394;
+
+  /* Ink Hierarchy */
+  --ink-primary: #111827;
+  --ink-secondary: #4B5563;
+  --ink-muted: #596370;
+
+  /* Deliberate Civic Accent (Editorial Municipal Blue) */
+  --accent-primary: #163A5F;
+  --accent-hover: #0F2A47;
+  --accent-soft: #EBF1F7;
+
+  /* Functional Status Tokens */
+  --status-urgent-ink: #B42318;
+  --status-urgent-bg: #FEF3F2;
+  --status-urgent-border: #FECDCA;
+
+  --status-warn-ink: #92400E;
+  --status-warn-bg: #FEF9EC;
+  --status-warn-border: #FDE68A;
+
+  --status-ok-ink: #0E6245;
+  --status-ok-bg: #ECFDF5;
+  --status-ok-border: #A7F3D0;
+
+  --status-info-ink: #1D4ED8;
+  --status-info-bg: #EFF6FF;
+  --status-info-border: #BFDBFE;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+
+  /* Accessible interaction affordances */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.lentera-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid #E5EAF0;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.025);
+}
+
+/* Native modal dialog scroll containment & backdrop */
+dialog.lentera-dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: 0 20px 44px rgba(17, 24, 39, 0.22);
+  max-width: min(760px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  width: 100%;
+}
+
+dialog.lentera-dialog::backdrop {
+  background-color: rgba(17, 24, 39, 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Mobile drawer native modal dialog */
+dialog.lentera-drawer:modal {
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(280px, 85vw);
+  max-width: 85vw;
+  background-color: var(--accent-primary);
+  color: #FFFFFF;
+  box-shadow: 8px 0 28px rgba(17, 24, 39, 0.28);
+}
+
+dialog.lentera-drawer::backdrop {
+  background-color: rgba(17, 24, 39, 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Leaflet map container overrides for crisp civic look */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background-color: #EEF2F6;
+  z-index: 1;
+}
+
+/* Soft monochrome civic basemap filter applied only to OSM tiles (markers stay full color) */
+.lentera-map-tiles .leaflet-tile-pane {
+  filter: grayscale(85%) contrast(94%) brightness(104%);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

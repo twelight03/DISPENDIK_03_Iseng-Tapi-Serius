@@ -1,0 +1,494 @@
+import { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, AlertCircle } from 'lucide-react';
+import { useRole } from '../context/RoleContext';
+import {
+  CATEGORY_TAXONOMY,
+  OBJECT_SCOPES,
+  SCHOOL_REFERENCES,
+} from '../data/referenceData';
+import { verifyClassification } from '../services/lenteraApi';
+import { formatDateTimeId } from '../utils/formatters';
+import {
+  ConfidenceTierBadge,
+  SimulationBadge,
+} from '../components/badges/StatusBadges';
+import { NlpDisclosurePanel } from '../components/nlp/NlpDisclosurePanel';
+
+const VERIFICATION_STYLES = {
+  'Terverifikasi Operator': 'border-[#A7F3D0] bg-[#ECFDF5] text-[#0E6245]',
+  'Perlu Tinjauan': 'border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]',
+  'Menunggu Verifikasi': 'border-[#FDE68A] bg-[#FEF9EC] text-[#92400E]',
+};
+
+export function ClassificationPage({ complaints, onUpdateComplaint }) {
+  const { isOperator } = useRole();
+  const [queueTab, setQueueTab] = useState('unverified');
+  const [selectedId, setSelectedId] = useState(null);
+
+  // Draft form state for the selected complaint
+  const [draftCategory, setDraftCategory] = useState('');
+  const [draftSubcategory, setDraftSubcategory] = useState('');
+  const [draftScope, setDraftScope] = useState('');
+  const [draftNpsn, setDraftNpsn] = useState('');
+
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState(null);
+  const [saveError, setSaveError] = useState(null);
+
+  const counts = useMemo(() => {
+    const unverified = complaints.filter(
+      (c) => c.verificationStatus !== 'Terverifikasi Operator'
+    ).length;
+    const lowMedium = complaints.filter((c) => c.confidenceScore < 0.8).length;
+    return { unverified, lowMedium, all: complaints.length };
+  }, [complaints]);
+
+  const queueItems = useMemo(() => {
+    let list = [...complaints];
+    if (queueTab === 'unverified') {
+      list = list.filter((c) => c.verificationStatus !== 'Terverifikasi Operator');
+    } else if (queueTab === 'lowMedium') {
+      list = list.filter((c) => c.confidenceScore < 0.8);
+    }
+    // Urutkan keyakinan terendah di atas agar kasus yang paling butuh koreksi tampil pertama
+    return list.sort((a, b) => a.confidenceScore - b.confidenceScore);
+  }, [complaints, queueTab]);
+
+  // Pastikan selalu ada item terpilih jika antrean tidak kosong
+  useEffect(() => {
+    if (queueItems.length === 0) {
+      setSelectedId(null);
+      return;
+    }
+    if (!selectedId || !queueItems.some((item) => item.id === selectedId)) {
+      setSelectedId(queueItems[0].id);
+    }
+  }, [queueItems, selectedId]);
+
+  const selectedComplaint = useMemo(
+    () => complaints.find((c) => c.id === selectedId) || null,
+    [complaints, selectedId]
+  );
+
+  // Sinkronkan draft kontrol setiap kali aduan terpilih berubah
+  useEffect(() => {
+    if (!selectedComplaint) return;
+    setDraftCategory(selectedComplaint.category);
+    setDraftSubcategory(selectedComplaint.subcategory);
+    setDraftScope(selectedComplaint.objectScope);
+    setDraftNpsn(selectedComplaint.npsn || '');
+    setSaveError(null);
+  }, [selectedComplaint]);
+
+  const subcategoryOptions = useMemo(() => {
+    return CATEGORY_TAXONOMY[draftCategory] || [];
+  }, [draftCategory]);
+
+  const hasChanges = useMemo(() => {
+    if (!selectedComplaint) return false;
+    return (
+      draftCategory !== selectedComplaint.category ||
+      draftSubcategory !== selectedComplaint.subcategory ||
+      draftScope !== selectedComplaint.objectScope ||
+      (draftScope === 'Sekolah Spesifik' ? draftNpsn : '') !== (selectedComplaint.npsn || '')
+    );
+  }, [selectedComplaint, draftCategory, draftSubcategory, draftScope, draftNpsn]);
+
+  const handleCategoryChange = (nextCategory) => {
+    setDraftCategory(nextCategory);
+    const nextSubs = CATEGORY_TAXONOMY[nextCategory] || [];
+    setDraftSubcategory(nextSubs[0] || '');
+  };
+
+  const handleSave = async (targetStatus) => {
+    if (!isOperator || !selectedComplaint) return;
+
+    if (draftScope === 'Sekolah Spesifik' && !draftNpsn) {
+      setSaveError('Pilih satuan pendidikan (NPSN) yang sesuai atau ubah cakupan objek.');
+      return;
+    }
+
+    setSaveError(null);
+    setSaveMessage(null);
+    setIsSaving(true);
+
+    try {
+      const res = await verifyClassification(
+        selectedComplaint.id,
+        {
+          category: draftCategory,
+          subcategory: draftSubcategory,
+          objectScope: draftScope,
+          npsn: draftScope === 'Sekolah Spesifik' ? draftNpsn : null,
+          verificationStatus: targetStatus,
+        },
+        selectedComplaint
+      );
+
+      if (res?.data) {
+        onUpdateComplaint(res.data);
+        setSaveMessage(
+          targetStatus === 'Terverifikasi Operator'
+            ? `Klasifikasi ${res.data.id} berhasil dikonfirmasi dan tercatat di riwayat.`
+            : `Aduan ${res.data.id} ditandai perlu tinjauan lanjutan.`
+        );
+      }
+    } catch (err) {
+      setSaveError(err?.message || 'Gagal menyimpan hasil verifikasi klasifikasi.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Page Header */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-[#111827]">
+            Klasifikasi Aduan &amp; Verifikasi NLP
+          </h1>
+          <p className="mt-1 text-[13px] text-[#4B5563]">
+            Verifikasi atau koreksi kategori, subkategori, cakupan objek, dan pencocokan NPSN
+            dengan fokus pada hasil berkeyakinan sedang dan rendah.
+          </p>
+        </div>
+        <SimulationBadge label="DATA SIMULASI" />
+      </div>
+
+      {!isOperator && (
+        <div
+          role="status"
+          className="rounded-[8px] border border-[#FDE68A] bg-[#FEF9EC] px-4 py-3 text-[13px] text-[#92400E]"
+        >
+          <strong>Mode tinjauan pimpinan:</strong> Perubahan dan konfirmasi klasifikasi dilakukan
+          oleh <strong>Operator Dispendik</strong>. Anda tetap dapat meninjau jejak pemrosesan NLP.
+        </div>
+      )}
+
+      {saveMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-2 rounded-[8px] border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-[13px] font-medium text-[#0E6245]"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{saveMessage}</span>
+        </div>
+      )}
+
+      {/* Master-Detail Triage Workbench */}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {/* Left Rail: Triage Queue (4/12) */}
+        <aside
+          aria-label="Antrean verifikasi klasifikasi"
+          className="lentera-panel flex flex-col overflow-hidden lg:col-span-4"
+        >
+          <div
+            role="tablist"
+            aria-label="Filter antrean klasifikasi"
+            className="grid grid-cols-3 border-b border-[#E5EAF0] bg-[#F8FAFC] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={queueTab === 'unverified'}
+              onClick={() => setQueueTab('unverified')}
+              className={`min-h-[36px] rounded-[6px] px-2 text-[11px] font-medium transition-colors duration-150 ${
+                queueTab === 'unverified'
+                  ? 'bg-white text-[#163A5F] shadow-xs'
+                  : 'text-[#4B5563] hover:text-[#111827]'
+              }`}
+            >
+              Perlu verifikasi ({counts.unverified})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={queueTab === 'lowMedium'}
+              onClick={() => setQueueTab('lowMedium')}
+              className={`min-h-[36px] rounded-[6px] px-2 text-[11px] font-medium transition-colors duration-150 ${
+                queueTab === 'lowMedium'
+                  ? 'bg-white text-[#92400E] shadow-xs'
+                  : 'text-[#4B5563] hover:text-[#111827]'
+              }`}
+            >
+              Rendah/Sedang ({counts.lowMedium})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={queueTab === 'all'}
+              onClick={() => setQueueTab('all')}
+              className={`min-h-[36px] rounded-[6px] px-2 text-[11px] font-medium transition-colors duration-150 ${
+                queueTab === 'all'
+                  ? 'bg-white text-[#163A5F] shadow-xs'
+                  : 'text-[#4B5563] hover:text-[#111827]'
+              }`}
+            >
+              Semua ({counts.all})
+            </button>
+          </div>
+
+          {queueItems.length === 0 ? (
+            <div className="p-6 text-center">
+              <p className="text-[13px] font-medium text-[#111827]">
+                Seluruh aduan pada filter ini telah diverifikasi.
+              </p>
+              <p className="mt-1 text-[12px] text-[#596370]">
+                Anda dapat meninjau ulang hasil klasifikasi pada tab Semua.
+              </p>
+              <button
+                type="button"
+                onClick={() => setQueueTab('all')}
+                className="mt-3 min-h-[36px] rounded-[6px] border border-[#758394] bg-white px-3 py-1.5 text-[12px] font-medium text-[#111827] hover:bg-[#F4F6F9]"
+              >
+                Lihat semua aduan terklasifikasi
+              </button>
+            </div>
+          ) : (
+            <ul className="max-h-[600px] divide-y divide-[#EEF2F6] overflow-y-auto">
+              {queueItems.map((item) => {
+                const active = item.id === selectedId;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(item.id);
+                        setSaveMessage(null);
+                      }}
+                      className={`w-full p-3.5 text-left transition-colors duration-150 ${
+                        active
+                          ? 'bg-[#EBF1F7]/70 ring-1 ring-inset ring-[#163A5F]/25'
+                          : 'bg-white hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono-code text-[12px] font-semibold text-[#163A5F]">
+                          {item.id}
+                        </span>
+                        <ConfidenceTierBadge
+                          tier={item.confidenceTier}
+                          score={item.confidenceScore}
+                        />
+                      </div>
+                      <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-[#596370]">
+                        <span className="truncate font-medium text-[#111827]">{item.category}</span>
+                        <span className="shrink-0">{item.channel}</span>
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[#4B5563]">
+                        {item.rawText}
+                      </p>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center rounded-[4px] border px-1.5 py-0.5 text-[10px] font-medium ${
+                            VERIFICATION_STYLES[item.verificationStatus] ||
+                            'border-[#D9E0E8] bg-[#F4F6F9] text-[#4B5563]'
+                          }`}
+                        >
+                          {item.verificationStatus}
+                        </span>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </aside>
+
+        {/* Right Inspector: Verification Workbench (8/12) */}
+        <section
+          aria-label="Inspektor verifikasi klasifikasi"
+          className="lentera-panel overflow-hidden lg:col-span-8"
+        >
+          {!selectedComplaint ? (
+            <div className="p-8 text-center text-[13px] text-[#4B5563]">
+              Pilih salah satu aduan dari antrean di sebelah kiri untuk memeriksa dan memverifikasi
+              hasil klasifikasi.
+            </div>
+          ) : (
+            <div className="flex flex-col">
+              {/* Case Header */}
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5EAF0] bg-[#F8FAFC] px-5 py-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-mono-code text-[16px] font-semibold text-[#111827]">
+                      {selectedComplaint.id}
+                    </h2>
+                    <ConfidenceTierBadge
+                      tier={selectedComplaint.confidenceTier}
+                      score={selectedComplaint.confidenceScore}
+                    />
+                    <span
+                      className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-[11px] font-medium ${
+                        VERIFICATION_STYLES[selectedComplaint.verificationStatus] ||
+                        'border-[#D9E0E8] bg-[#F4F6F9] text-[#4B5563]'
+                      }`}
+                    >
+                      {selectedComplaint.verificationStatus}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[12px] text-[#596370]">
+                    Kanal {selectedComplaint.channel} · Dilaporkan{' '}
+                    {formatDateTimeId(selectedComplaint.reportedAt)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Inspector Body */}
+              <div className="space-y-5 p-5">
+                {saveError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-[6px] border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5 text-[12px] text-[#B42318]"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{saveError}</span>
+                  </div>
+                )}
+
+                <div>
+                  <div className="text-[12px] font-semibold text-[#4B5563]">
+                    Teks aduan asli pelapor (read-only)
+                  </div>
+                  <p className="mt-1.5 max-w-[72ch] rounded-[6px] border border-[#D9E0E8] bg-[#FAFBFC] p-3.5 text-[13px] leading-relaxed text-[#111827]">
+                    &ldquo;{selectedComplaint.rawText}&rdquo;
+                  </p>
+                </div>
+
+                {/* Editable Classification Controls */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="cls-category"
+                      className="block text-[12px] font-semibold text-[#111827]"
+                    >
+                      Kategori Utama (9 Taksonomi)
+                    </label>
+                    <select
+                      id="cls-category"
+                      value={draftCategory}
+                      disabled={!isOperator}
+                      onChange={(e) => handleCategoryChange(e.target.value)}
+                      className="mt-1.5 min-h-[40px] w-full rounded-[6px] border border-[#758394] bg-white px-3 text-[13px] text-[#111827] disabled:bg-[#F4F6F9]"
+                    >
+                      {Object.keys(CATEGORY_TAXONOMY).map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cls-subcategory"
+                      className="block text-[12px] font-semibold text-[#111827]"
+                    >
+                      Subkategori
+                    </label>
+                    <select
+                      id="cls-subcategory"
+                      value={draftSubcategory}
+                      disabled={!isOperator}
+                      onChange={(e) => setDraftSubcategory(e.target.value)}
+                      className="mt-1.5 min-h-[40px] w-full rounded-[6px] border border-[#758394] bg-white px-3 text-[13px] text-[#111827] disabled:bg-[#F4F6F9]"
+                    >
+                      {subcategoryOptions.map((sub) => (
+                        <option key={sub} value={sub}>
+                          {sub}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cls-scope"
+                      className="block text-[12px] font-semibold text-[#111827]"
+                    >
+                      Cakupan Objek Aduan (6 Cakupan)
+                    </label>
+                    <select
+                      id="cls-scope"
+                      value={draftScope}
+                      disabled={!isOperator}
+                      onChange={(e) => {
+                        setDraftScope(e.target.value);
+                        if (e.target.value !== 'Sekolah Spesifik') {
+                          setDraftNpsn('');
+                        }
+                      }}
+                      className="mt-1.5 min-h-[40px] w-full rounded-[6px] border border-[#758394] bg-white px-3 text-[13px] text-[#111827] disabled:bg-[#F4F6F9]"
+                    >
+                      {OBJECT_SCOPES.map((scope) => (
+                        <option key={scope} value={scope}>
+                          {scope}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cls-school"
+                      className="block text-[12px] font-semibold text-[#111827]"
+                    >
+                      Sekolah &amp; NPSN (Referensi Kemendikdasmen)
+                    </label>
+                    <select
+                      id="cls-school"
+                      value={draftScope === 'Sekolah Spesifik' ? draftNpsn : ''}
+                      disabled={!isOperator || draftScope !== 'Sekolah Spesifik'}
+                      onChange={(e) => setDraftNpsn(e.target.value)}
+                      className="mt-1.5 min-h-[40px] w-full rounded-[6px] border border-[#758394] bg-white px-3 text-[13px] text-[#111827] disabled:bg-[#F4F6F9] disabled:text-[#596370]"
+                    >
+                      <option value="">
+                        {draftScope === 'Sekolah Spesifik'
+                          ? '-- Pilih satuan pendidikan --'
+                          : 'Tidak memerlukan NPSN (masuk belum terpetakan)'}
+                      </option>
+                      {SCHOOL_REFERENCES.map((school) => (
+                        <option key={school.npsn} value={school.npsn}>
+                          {school.schoolName} ({school.npsn} · Kec. {school.kecamatan})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Collapsible 4-Layer NLP Technical Disclosure (collapsed by default) */}
+                <NlpDisclosurePanel
+                  nlpTrace={selectedComplaint.nlpTrace}
+                  schoolName={selectedComplaint.schoolName}
+                  npsn={selectedComplaint.npsn}
+                />
+              </div>
+
+              {/* Sticky-style Action Footer */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5EAF0] bg-[#FAFBFC] px-5 py-3.5">
+                <p className="text-[12px] text-[#596370]">
+                  Perubahan kategori atau NPSN oleh operator otomatis tercatat di riwayat audit.
+                </p>
+                <button
+                  type="button"
+                  disabled={!isOperator || isSaving}
+                  onClick={() => handleSave('Terverifikasi Operator')}
+                  className="min-h-[40px] rounded-[6px] bg-[#163A5F] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#0F2A47] disabled:opacity-55"
+                >
+                  {isSaving
+                    ? 'Menyimpan...'
+                    : hasChanges
+                      ? 'Simpan koreksi & konfirmasi'
+                      : 'Konfirmasi hasil'}
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

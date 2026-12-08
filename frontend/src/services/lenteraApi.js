@@ -1,0 +1,212 @@
+import { MOCK_COMPLAINTS } from '../data/mockComplaints';
+import { MONTHLY_TREND_2026_SIMULATION, SCHOOL_REFERENCES } from '../data/referenceData';
+import { processComplaintLocal } from '../utils/lenteraEngine';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+
+async function fetchJson(path, options = {}) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
+    },
+    ...options,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Permintaan gagal dengan status HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export async function getComplaints(filters = {}) {
+  if (API_BASE_URL) {
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value) params.set(key, value);
+    });
+    const query = params.toString();
+    return fetchJson(`/complaints${query ? `?${query}` : ''}`);
+  }
+
+  // Simulasi jeda jaringan singkat agar loading skeleton terverifikasi dengan wajar
+  await new Promise((resolve) => setTimeout(resolve, 180));
+
+  let items = [...MOCK_COMPLAINTS];
+  if (filters.q) {
+    const needle = filters.q.toLowerCase();
+    items = items.filter(
+      (item) =>
+        item.id.toLowerCase().includes(needle) ||
+        (item.schoolName || '').toLowerCase().includes(needle) ||
+        (item.npsn || '').includes(needle) ||
+        item.category.toLowerCase().includes(needle) ||
+        item.rawText.toLowerCase().includes(needle)
+    );
+  }
+
+  if (filters.status && filters.status !== 'Semua') {
+    items = items.filter((item) => item.status === filters.status);
+  }
+
+  return {
+    data: items,
+    meta: {
+      isSimulation: true,
+      total: items.length,
+      generatedAt: '2026-12-08T10:30:00+07:00',
+    },
+    error: null,
+  };
+}
+
+export async function createComplaint(payload, existingComplaints = []) {
+  if (API_BASE_URL) {
+    return fetchJson('/complaints', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 220));
+  const created = processComplaintLocal(payload, existingComplaints);
+  return {
+    data: created,
+    meta: { isSimulation: true, generatedAt: new Date().toISOString() },
+    error: null,
+  };
+}
+
+export async function importComplaintsBatch(rows, existingComplaints = []) {
+  if (API_BASE_URL) {
+    return fetchJson('/complaints/import', {
+      method: 'POST',
+      body: JSON.stringify({ rows }),
+    });
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 260));
+  const createdList = [];
+  const runningPool = [...existingComplaints];
+
+  rows.forEach((row) => {
+    const created = processComplaintLocal(row, runningPool);
+    createdList.push(created);
+    runningPool.unshift(created);
+  });
+
+  return {
+    data: createdList,
+    meta: {
+      isSimulation: true,
+      importedCount: createdList.length,
+      generatedAt: new Date().toISOString(),
+    },
+    error: null,
+  };
+}
+
+export async function verifyClassification(id, patch, currentComplaint) {
+  if (API_BASE_URL) {
+    return fetchJson(`/complaints/${encodeURIComponent(id)}/classification`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 180));
+
+  const schoolRef =
+    patch.objectScope === 'Sekolah Spesifik' && patch.npsn
+      ? SCHOOL_REFERENCES.find((s) => s.npsn === patch.npsn) || null
+      : null;
+
+  const isSchoolSpecific = patch.objectScope === 'Sekolah Spesifik' && Boolean(schoolRef);
+
+  const updated = {
+    ...currentComplaint,
+    category: patch.category,
+    subcategory: patch.subcategory,
+    objectScope: patch.objectScope,
+    schoolName: isSchoolSpecific ? schoolRef.schoolName : null,
+    npsn: isSchoolSpecific ? schoolRef.npsn : null,
+    kecamatan: isSchoolSpecific ? schoolRef.kecamatan : patch.kecamatan ?? currentComplaint.kecamatan,
+    kelurahan: isSchoolSpecific ? schoolRef.kelurahan : null,
+    lat: isSchoolSpecific ? schoolRef.lat : null,
+    lng: isSchoolSpecific ? schoolRef.lng : null,
+    verificationStatus: patch.verificationStatus,
+    history: [
+      ...(currentComplaint.history || []),
+      {
+        time: new Date().toISOString(),
+        actor: 'Operator Dispendik (Simulasi)',
+        action:
+          patch.verificationStatus === 'Terverifikasi Operator'
+            ? `Klasifikasi dikonfirmasi: ${patch.category} (${patch.subcategory}) · ${
+                isSchoolSpecific ? `${schoolRef.schoolName} (NPSN ${schoolRef.npsn})` : patch.objectScope
+              }.`
+            : `Aduan ditandai perlu tinjauan lanjutan oleh operator.`,
+      },
+    ],
+  };
+
+  return {
+    data: updated,
+    meta: { isSimulation: true, generatedAt: new Date().toISOString() },
+    error: null,
+  };
+}
+
+export async function updatePriority(id, payload, currentComplaint) {
+  if (API_BASE_URL) {
+    return fetchJson(`/complaints/${encodeURIComponent(id)}/priority`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 180));
+
+  const updated = {
+    ...currentComplaint,
+    priority: payload.priority,
+    history: [
+      ...(currentComplaint.history || []),
+      {
+        time: new Date().toISOString(),
+        actor: 'Operator Dispendik (Simulasi)',
+        action: payload.note?.trim()
+          ? `Prioritas ditetapkan menjadi ${payload.priority} (${payload.note.trim()}).`
+          : `Prioritas ditetapkan menjadi ${payload.priority} oleh operator.`,
+      },
+    ],
+  };
+
+  return {
+    data: updated,
+    meta: { isSimulation: true, generatedAt: new Date().toISOString() },
+    error: null,
+  };
+}
+
+export async function getEvaluationSummary(period = '2026') {
+  if (API_BASE_URL) {
+    return fetchJson(`/evaluation?period=${encodeURIComponent(period)}`);
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 120));
+
+  return {
+    data: {
+      period,
+      monthlyTrend: MONTHLY_TREND_2026_SIMULATION,
+      schoolReferences: SCHOOL_REFERENCES,
+    },
+    meta: {
+      isSimulation: true,
+      generatedAt: '2026-12-08T10:30:00+07:00',
+    },
+    error: null,
+  };
+}
