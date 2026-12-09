@@ -776,10 +776,10 @@ export function DashboardPage({
             )}
           </div>
           <Link
-            to="/data-aduan"
+            to={isOperator ? '/data-aduan' : '/evaluasi'}
             className="font-medium text-[#163A5F] underline-offset-2 hover:underline"
           >
-            Kelola semua di Data Aduan
+            {isOperator ? 'Kelola semua di Data Aduan' : 'Buka Evaluasi & Laporan'}
           </Link>
         </div>
       </section>

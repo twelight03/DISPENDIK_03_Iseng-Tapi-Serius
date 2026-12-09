@@ -1,6 +1,7 @@
 import { MOCK_COMPLAINTS } from '../data/mockComplaints';
 import { MONTHLY_TREND_2026_SIMULATION, SCHOOL_REFERENCES } from '../data/referenceData';
 import { processComplaintLocal } from '../utils/lenteraEngine';
+import { validateStatusTransition } from '../utils/statusTransition';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
@@ -186,6 +187,85 @@ export async function updatePriority(id, payload, currentComplaint) {
   return {
     data: updated,
     meta: { isSimulation: true, generatedAt: new Date().toISOString() },
+    error: null,
+  };
+}
+
+export async function updateStatus(id, payload, currentComplaint) {
+  if (API_BASE_URL) {
+    return fetchJson(`/complaints/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 180));
+
+  const check = validateStatusTransition({
+    currentStatus: currentComplaint.status,
+    targetStatus: payload.status,
+    assignedUnit: payload.assignedUnit,
+    progressNote: payload.progressNote,
+    returnReason: payload.returnReason,
+    completionNote: payload.completionVerification?.note,
+    completionVerified: payload.completionVerification?.verified,
+  });
+
+  if (!check.valid) {
+    const error = new Error(check.message);
+    error.code = check.code;
+    throw error;
+  }
+
+  const nowIso = new Date().toISOString();
+  let actionText = '';
+  let nextResponseHours = currentComplaint.responseHours;
+  let nextCompletion = currentComplaint.completionVerification;
+
+  if (currentComplaint.status === 'Belum Ditindaklanjuti' && payload.status === 'Dalam Proses') {
+    if (nextResponseHours == null) {
+      const diffHours = Math.max(
+        0.5,
+        (Date.now() - new Date(currentComplaint.reportedAt).getTime()) / (1000 * 60 * 60)
+      );
+      nextResponseHours = Number(Math.min(72, diffHours).toFixed(1));
+    }
+    actionText = payload.progressNote?.trim()
+      ? `Ditugaskan ke ${payload.assignedUnit} (Dalam Proses): ${payload.progressNote.trim()}`
+      : `Ditugaskan ke ${payload.assignedUnit} dan masuk tahap Dalam Proses.`;
+  } else if (currentComplaint.status === 'Dalam Proses' && payload.status === 'Menunggu Konfirmasi') {
+    actionText = `Perkembangan penanganan dicatat (${payload.assignedUnit}): ${payload.progressNote.trim()}`;
+  } else if (currentComplaint.status === 'Menunggu Konfirmasi' && payload.status === 'Dalam Proses') {
+    actionText = `Dikembalikan ke Dalam Proses untuk perbaikan: ${payload.returnReason.trim()}`;
+  } else if (currentComplaint.status === 'Menunggu Konfirmasi' && payload.status === 'Selesai') {
+    nextCompletion = {
+      verified: true,
+      note: payload.completionVerification.note.trim(),
+      verifiedBy: 'Operator Dispendik (Simulasi)',
+      verifiedAt: nowIso,
+    };
+    actionText = `Verifikasi penyelesaian tercatat (Selesai): ${nextCompletion.note}`;
+  }
+
+  const updated = {
+    ...currentComplaint,
+    assignedUnit: payload.assignedUnit || currentComplaint.assignedUnit,
+    status: payload.status,
+    responseHours: nextResponseHours,
+    completionVerification: nextCompletion,
+    history: [
+      ...(currentComplaint.history || []),
+      {
+        time: nowIso,
+        actor: 'Operator Dispendik (Simulasi)',
+        action: actionText,
+      },
+    ],
+  };
+
+  return {
+    data: updated,
+    meta: { isSimulation: true, generatedAt: nowIso },
     error: null,
   };
 }

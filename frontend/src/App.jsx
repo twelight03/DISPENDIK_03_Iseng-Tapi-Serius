@@ -1,22 +1,79 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { RoleProvider } from './context/RoleContext';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { RoleProvider, useRole } from './context/RoleContext';
+import { SURABAYA_KECAMATAN } from './data/referenceData';
+import { RESPONSIBLE_UNITS } from './utils/statusTransition';
 import { getComplaints, getEvaluationSummary } from './services/lenteraApi';
 import { AppShell } from './components/layout/AppShell';
 import { ComplaintDetailDialog } from './components/ComplaintDetailDialog';
 import { ClassificationPage } from './pages/ClassificationPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { EvaluationPage } from './pages/EvaluationPage';
 import { IngestionPage } from './pages/IngestionPage';
 import { MapPage } from './pages/MapPage';
-import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
+import { MasterDataPage } from './pages/MasterDataPage';
+import { MonitoringPage } from './pages/MonitoringPage';
 import { PriorityPage } from './pages/PriorityPage';
 
+const OPERATOR_ONLY_ROUTES = ['/data-aduan', '/klasifikasi', '/prioritas'];
+const PIMPINAN_ONLY_ROUTES = ['/data-master'];
+
+const UNITS_STORAGE_KEY = 'lentera_master_units_v1';
+const KECAMATAN_STORAGE_KEY = 'lentera_master_kecamatan_v1';
+
+function loadStoredList(key, fallback) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function LenteraRoutes() {
+  const { role } = useRole();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [complaints, setComplaints] = useState([]);
+
+  // Arahkan aman ke Dashboard jika peran berubah dan rute aktif tidak sesuai peran baru
+  useEffect(() => {
+    if (role === 'pimpinan' && OPERATOR_ONLY_ROUTES.includes(location.pathname)) {
+      navigate('/', { replace: true });
+    } else if (role === 'operator' && PIMPINAN_ONLY_ROUTES.includes(location.pathname)) {
+      navigate('/', { replace: true });
+    }
+  }, [role, location.pathname, navigate]);
   const [monthlyTrend, setMonthlyTrend] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedComplaint, setSelectedComplaint] = useState(null);
+
+  const [responsibleUnits, setResponsibleUnits] = useState(() =>
+    loadStoredList(UNITS_STORAGE_KEY, RESPONSIBLE_UNITS)
+  );
+  const [kecamatanList, setKecamatanList] = useState(() =>
+    loadStoredList(KECAMATAN_STORAGE_KEY, SURABAYA_KECAMATAN)
+  );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(UNITS_STORAGE_KEY, JSON.stringify(responsibleUnits));
+    } catch {
+      // Abaikan jika storage tidak tersedia
+    }
+  }, [responsibleUnits]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(KECAMATAN_STORAGE_KEY, JSON.stringify(kecamatanList));
+    } catch {
+      // Abaikan jika storage tidak tersedia
+    }
+  }, [kecamatanList]);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -92,6 +149,7 @@ function LenteraRoutes() {
           element={
             <MapPage
               complaints={complaints}
+              kecamatanList={kecamatanList}
               isLoading={isLoading}
               error={error}
               onRetry={loadData}
@@ -111,19 +169,48 @@ function LenteraRoutes() {
         <Route
           path="/monitoring"
           element={
-            <ModulePlaceholderPage
-              title="Monitoring Tindak Lanjut"
-              description="Modul penugasan unit, transisi status terurut, Mandatory Completion Gate sebelum status Selesai, dan riwayat audit akan dibangun pada langkah berikutnya."
+            <MonitoringPage
+              complaints={complaints}
+              responsibleUnits={responsibleUnits}
+              onUpdateComplaint={handleUpdateComplaint}
+              onOpenDetail={setSelectedComplaint}
             />
           }
         />
         <Route
           path="/evaluasi"
           element={
-            <ModulePlaceholderPage
-              title="Evaluasi & Laporan"
-              description="Modul 5 indikator kinerja layanan, pola masalah berulang, draf rekomendasi perbaikan, ekspor laporan, dan tab Kinerja Model NLP akan dibangun pada langkah berikutnya."
+            <EvaluationPage
+              complaints={complaints}
+              onSelectComplaint={setSelectedComplaint}
             />
+          }
+        />
+        <Route
+          path="/data-master"
+          element={
+            role === 'pimpinan' ? (
+              <MasterDataPage
+                responsibleUnits={responsibleUnits}
+                kecamatanList={kecamatanList}
+                onAddUnit={(name) => setResponsibleUnits((prev) => [...prev, name])}
+                onEditUnit={(idx, name) =>
+                  setResponsibleUnits((prev) => prev.map((u, i) => (i === idx ? name : u)))
+                }
+                onDeleteUnit={(idx) =>
+                  setResponsibleUnits((prev) => prev.filter((_, i) => i !== idx))
+                }
+                onAddKecamatan={(name) => setKecamatanList((prev) => [...prev, name].sort())}
+                onEditKecamatan={(idx, name) =>
+                  setKecamatanList((prev) => prev.map((k, i) => (i === idx ? name : k)).sort())
+                }
+                onDeleteKecamatan={(idx) =>
+                  setKecamatanList((prev) => prev.filter((_, i) => i !== idx))
+                }
+              />
+            ) : (
+              <Navigate to="/" replace />
+            )
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -132,25 +219,17 @@ function LenteraRoutes() {
       <ComplaintDetailDialog
         complaint={selectedComplaint}
         onClose={() => setSelectedComplaint(null)}
+        onGoToMonitoring={
+          location.pathname !== '/monitoring'
+            ? (id) => navigate(`/monitoring?id=${encodeURIComponent(id)}`)
+            : undefined
+        }
       />
     </AppShell>
   );
 }
 
 export default function App() {
-  const handleAddComplaints = useCallback((newItems) => {
-    if (!Array.isArray(newItems) || newItems.length === 0) return;
-    setComplaints((prev) => [...newItems, ...prev]);
-  }, []);
-
-  const handleUpdateComplaint = useCallback((updatedItem) => {
-    if (!updatedItem?.id) return;
-    setComplaints((prev) =>
-      prev.map((item) => (item.id === updatedItem.id ? updatedItem : item))
-    );
-    setSelectedComplaint((prev) => (prev?.id === updatedItem.id ? updatedItem : prev));
-  }, []);
-
   return (
     <RoleProvider>
       <BrowserRouter>

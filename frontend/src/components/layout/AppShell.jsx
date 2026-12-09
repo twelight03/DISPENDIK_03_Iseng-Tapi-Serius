@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   BarChart3,
   ClipboardCheck,
+  Database,
   FileInput,
   LayoutDashboard,
   ListChecks,
@@ -15,7 +16,7 @@ import {
 import { useRole } from '../../context/RoleContext';
 import { PriorityBadge, SimulationBadge } from '../badges/StatusBadges';
 
-const NAV_GROUPS = [
+const OPERATOR_NAV_GROUPS = [
   {
     label: 'Pemantauan',
     items: [
@@ -37,11 +38,29 @@ const NAV_GROUPS = [
     ],
   },
   {
-    label: 'Tindak Lanjut & Kebijakan',
+    label: 'Tindak Lanjut & Evaluasi',
     items: [
       { to: '/prioritas', label: 'Prioritas Penanganan', icon: ListChecks, ready: true },
-      { to: '/monitoring', label: 'Monitoring Tindak Lanjut', icon: ClipboardCheck, ready: false },
-      { to: '/evaluasi', label: 'Evaluasi & Laporan', icon: BarChart3, ready: false },
+      { to: '/monitoring', label: 'Monitoring Tindak Lanjut', icon: ClipboardCheck, ready: true },
+      { to: '/evaluasi', label: 'Evaluasi & Laporan', icon: BarChart3, ready: true },
+    ],
+  },
+];
+
+const PIMPINAN_NAV_GROUPS = [
+  {
+    label: 'Pemantauan Eksekutif',
+    items: [
+      { to: '/', label: 'Dashboard', icon: LayoutDashboard, ready: true },
+      { to: '/pemetaan', label: 'Pemetaan Aduan', icon: MapPin, ready: true },
+    ],
+  },
+  {
+    label: 'Kebijakan & Tata Kelola',
+    items: [
+      { to: '/monitoring', label: 'Monitoring Tindak Lanjut', icon: ClipboardCheck, ready: true },
+      { to: '/evaluasi', label: 'Evaluasi & Laporan', icon: BarChart3, ready: true },
+      { to: '/data-master', label: 'Data Master', icon: Database, ready: true },
     ],
   },
 ];
@@ -63,7 +82,14 @@ function LenteraMark() {
   );
 }
 
-function SidebarContent({ unverifiedCount, collapsed = false, onToggleCollapse, onNavigate }) {
+function SidebarContent({
+  role,
+  unverifiedCount,
+  collapsed = false,
+  onToggleCollapse,
+  onNavigate,
+}) {
+  const navGroups = role === 'pimpinan' ? PIMPINAN_NAV_GROUPS : OPERATOR_NAV_GROUPS;
   const brandInner = (
     <>
       <LenteraMark />
@@ -73,7 +99,7 @@ function SidebarContent({ unverifiedCount, collapsed = false, onToggleCollapse, 
             LENTERA
           </div>
           <div className="truncate text-[11px] font-medium text-[#CBD5E1]">
-            Dispendik Surabaya
+            {role === 'pimpinan' ? 'Mode Pimpinan' : 'Mode Operator'} · Surabaya
           </div>
         </div>
       )}
@@ -105,7 +131,7 @@ function SidebarContent({ unverifiedCount, collapsed = false, onToggleCollapse, 
         aria-label="Navigasi utama"
         className={`flex-1 overflow-y-auto py-4 ${collapsed ? 'space-y-3 px-2' : 'space-y-5 px-3'}`}
       >
-        {NAV_GROUPS.map((group, groupIdx) => (
+        {navGroups.map((group, groupIdx) => (
           <div key={group.label}>
             {collapsed ? (
               groupIdx > 0 && <hr className="mx-2 mb-3 border-white/15" />
@@ -275,6 +301,7 @@ export function AppShell({ complaints = [], onSelectComplaint, children }) {
         }`}
       >
         <SidebarContent
+          role={role}
           unverifiedCount={unverifiedCount}
           collapsed={sidebarCollapsed}
           onToggleCollapse={toggleDesktopSidebar}
@@ -301,6 +328,7 @@ export function AppShell({ complaints = [], onSelectComplaint, children }) {
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
           <SidebarContent
+            role={role}
             unverifiedCount={unverifiedCount}
             onNavigate={() => setDrawerOpen(false)}
           />

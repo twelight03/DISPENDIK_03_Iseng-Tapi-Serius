@@ -16,7 +16,7 @@ const FACTOR_LABELS = {
   kewenangan: 'Kewenangan (15%)',
 };
 
-export function ComplaintDetailDialog({ complaint, onClose }) {
+export function ComplaintDetailDialog({ complaint, onClose, onGoToMonitoring }) {
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -247,17 +247,32 @@ export function ComplaintDetailDialog({ complaint, onClose }) {
             </section>
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-[#D9E0E8] bg-[#FAFBFC] px-5 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#D9E0E8] bg-[#FAFBFC] px-5 py-3">
             <p className="text-[12px] text-[#596370]">
               Keputusan akhir tetap berada pada petugas atau pimpinan Dinas Pendidikan.
             </p>
-            <button
-              type="button"
-              onClick={() => dialogRef.current?.close()}
-              className="min-h-[38px] rounded-[6px] bg-[#163A5F] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#0F2A47]"
-            >
-              Tutup
-            </button>
+            <div className="flex items-center gap-2">
+              {onGoToMonitoring && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = complaint.id;
+                    dialogRef.current?.close();
+                    onGoToMonitoring(id);
+                  }}
+                  className="min-h-[38px] rounded-[6px] border border-[#758394] bg-white px-3.5 py-2 text-[13px] font-medium text-[#111827] hover:bg-[#F4F6F9]"
+                >
+                  Tindak lanjuti di Monitoring
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => dialogRef.current?.close()}
+                className="min-h-[38px] rounded-[6px] bg-[#163A5F] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#0F2A47]"
+              >
+                Tutup
+              </button>
+            </div>
           </div>
         </div>
       )}

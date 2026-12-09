@@ -35,7 +35,14 @@ function getSchoolLevelTag(schoolName) {
   return { label: 'Sekolah', classes: 'bg-[#F4F6F9] text-[#4B5563] border-[#D9E0E8]' };
 }
 
-export function MapPage({ complaints, isLoading, error, onRetry, onSelectComplaint }) {
+export function MapPage({
+  complaints,
+  kecamatanList = SURABAYA_KECAMATAN,
+  isLoading,
+  error,
+  onRetry,
+  onSelectComplaint,
+}) {
   const [selectedCategory, setSelectedCategory] = useState('Semua');
   const [selectedKecamatan, setSelectedKecamatan] = useState('Semua');
   const [selectedLevel, setSelectedLevel] = useState('Semua');
@@ -73,12 +80,12 @@ export function MapPage({ complaints, isLoading, error, onRetry, onSelectComplai
   }, [complaints]);
 
   const availableKecamatan = useMemo(() => {
-    const set = new Set(SURABAYA_KECAMATAN);
+    const set = new Set(kecamatanList);
     complaints.forEach((c) => {
       if (c.kecamatan) set.add(c.kecamatan);
     });
     return Array.from(set).sort();
-  }, [complaints]);
+  }, [complaints, kecamatanList]);
 
   const filteredComplaints = useMemo(() => {
     return complaints.filter((item) => {
