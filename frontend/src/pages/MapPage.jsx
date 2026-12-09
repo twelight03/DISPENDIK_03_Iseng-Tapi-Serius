@@ -7,6 +7,7 @@ import {
   SimulationBadge,
   StatusBadge,
 } from '../components/badges/StatusBadges';
+import { Pagination, usePagination } from '../components/common/Pagination';
 import { SurabayaFullMap } from '../components/map/SurabayaFullMap';
 
 // Tanggal acuan dataset simulasi agar filter periode 7/30 hari bekerja deterministik
@@ -202,6 +203,9 @@ export function MapPage({
       .filter((item) => !item.npsn || item.lat == null || item.lng == null)
       .sort((a, b) => new Date(b.reportedAt) - new Date(a.reportedAt));
   }, [filteredComplaints]);
+
+  const mappedSchoolsPagination = usePagination(mappedSchools, 10);
+  const unmappedPagination = usePagination(unmappedComplaints, 10);
 
   const districtDistribution = useMemo(() => {
     const counts = new Map();
@@ -752,8 +756,9 @@ export function MapPage({
                     </button>
                   </div>
                 ) : (
-                  <ul className="mt-3 max-h-[320px] space-y-2 overflow-y-auto pr-0.5">
-                    {mappedSchools.map((school) => {
+                  <>
+                    <ul className="mt-3 max-h-[320px] space-y-2 overflow-y-auto pr-0.5">
+                      {mappedSchoolsPagination.paginatedItems.map((school) => {
                       const levelTag = getSchoolLevelTag(school.schoolName);
                       const isSelected = selectedNpsn === school.npsn;
                       return (
@@ -817,8 +822,20 @@ export function MapPage({
                           </div>
                         </li>
                       );
-                    })}
-                  </ul>
+                      })}
+                    </ul>
+                    <Pagination
+                      page={mappedSchoolsPagination.page}
+                      totalPages={mappedSchoolsPagination.totalPages}
+                      totalItems={mappedSchoolsPagination.totalItems}
+                      startIndex={mappedSchoolsPagination.startIndex}
+                      endIndex={mappedSchoolsPagination.endIndex}
+                      onPageChange={mappedSchoolsPagination.setPage}
+                      itemLabel="sekolah"
+                      compact
+                      className="mt-2 rounded-[6px] border border-[#E5EAF0]"
+                    />
+                  </>
                 )}
               </div>
 
@@ -896,8 +913,9 @@ export function MapPage({
                   </button>
                 </div>
               ) : (
-                <ul className="mt-3 space-y-2.5">
-                  {unmappedComplaints.map((item) => (
+                <>
+                  <ul className="mt-3 space-y-2.5">
+                    {unmappedPagination.paginatedItems.map((item) => (
                     <li
                       key={item.id}
                       className="rounded-[6px] border border-[#E5EAF0] bg-white p-3 hover:bg-[#F8FAFC]"
@@ -931,8 +949,20 @@ export function MapPage({
                         </button>
                       </div>
                     </li>
-                  ))}
-                </ul>
+                    ))}
+                  </ul>
+                  <Pagination
+                    page={unmappedPagination.page}
+                    totalPages={unmappedPagination.totalPages}
+                    totalItems={unmappedPagination.totalItems}
+                    startIndex={unmappedPagination.startIndex}
+                    endIndex={unmappedPagination.endIndex}
+                    onPageChange={unmappedPagination.setPage}
+                    itemLabel="aduan"
+                    compact
+                    className="mt-3 rounded-[6px] border border-[#E5EAF0]"
+                  />
+                </>
               )}
             </div>
           )}

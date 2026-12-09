@@ -27,10 +27,14 @@ function BaseTag({ tone = 'neutral', children, className = '' }) {
   );
 }
 
-export function PriorityBadge({ priority }) {
+export function PriorityBadge({ priority, showLabel = true }) {
   const tone =
     priority === 'Tinggi' ? 'urgent' : priority === 'Sedang' ? 'warn' : 'neutral';
-  return <BaseTag tone={tone}>{priority}</BaseTag>;
+  return (
+    <BaseTag tone={tone}>
+      {showLabel ? `Prioritas: ${priority}` : priority}
+    </BaseTag>
+  );
 }
 
 export function StatusBadge({ status }) {

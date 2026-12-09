@@ -1,5 +1,6 @@
-# Dokumentasi Markdown (dikecualikan sesuai permintaan)
+# Dokumentasi Markdown internal (dikecualikan, kecuali README.md utama repo)
 *.md
+!README.md
 docs/
 
 # File sensitif dan konfigurasi lokal

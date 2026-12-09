@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, CheckCircle2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { SimulationBadge } from '../components/badges/StatusBadges';
+import { Pagination, usePagination } from '../components/common/Pagination';
 
 function MasterCrudCard({
   title,
@@ -17,6 +18,7 @@ function MasterCrudCard({
   const [editingIndex, setEditingIndex] = useState(null);
   const [editingValue, setEditingValue] = useState('');
   const [formError, setFormError] = useState('');
+  const pagination = usePagination(items, 10);
 
   const handleAddSubmit = (e) => {
     e.preventDefault();
@@ -89,84 +91,101 @@ function MasterCrudCard({
 
         {formError && <p className="text-[12px] text-[#B42318]">{formError}</p>}
 
-        <ul className="max-h-[400px] divide-y divide-[#EEF2F6] overflow-y-auto rounded-[6px] border border-[#E5EAF0]">
-          {items.map((item, idx) => {
-            const isEditing = editingIndex === idx;
-            return (
-              <li
-                key={`${item}-${idx}`}
-                className="flex items-center justify-between gap-2 bg-white px-3.5 py-2.5 text-[13px] hover:bg-[#F8FAFC]"
-              >
-                {isEditing ? (
-                  <div className="flex flex-1 items-center gap-2">
-                    <input
-                      type="text"
-                      value={editingValue}
-                      onChange={(e) => setEditingValue(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleSaveEdit(idx);
-                        } else if (e.key === 'Escape') {
-                          setEditingIndex(null);
-                          setEditingValue('');
-                        }
-                      }}
-                      aria-label={`Ubah ${item}`}
-                      className="min-h-[34px] flex-1 rounded-[6px] border border-[#163A5F] bg-white px-2.5 text-[13px] text-[#111827]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleSaveEdit(idx)}
-                      aria-label="Simpan perubahan"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] bg-[#0E6245] text-white hover:bg-[#065F46]"
-                    >
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingIndex(null);
-                        setEditingValue('');
-                      }}
-                      aria-label="Batal ubah"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#758394] bg-white text-[#4B5563] hover:bg-[#F4F6F9]"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <span className="truncate font-medium text-[#111827]">{item}</span>
-                    <div className="flex shrink-0 items-center gap-1">
+        <div className="overflow-hidden rounded-[6px] border border-[#E5EAF0]">
+          <ul className="divide-y divide-[#EEF2F6]">
+            {pagination.paginatedItems.map((item, idx) => {
+              const realIdx = (pagination.page - 1) * 10 + idx;
+              const isEditing = editingIndex === realIdx;
+              return (
+                <li
+                  key={`${item}-${realIdx}`}
+                  className="flex items-center justify-between gap-2 bg-white px-3.5 py-2.5 text-[13px] hover:bg-[#F8FAFC]"
+                >
+                  {isEditing ? (
+                    <div className="flex flex-1 items-center gap-2">
+                      <input
+                        type="text"
+                        value={editingValue}
+                        onChange={(e) => setEditingValue(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleSaveEdit(realIdx);
+                          } else if (e.key === 'Escape') {
+                            setEditingIndex(null);
+                            setEditingValue('');
+                          }
+                        }}
+                        aria-label={`Ubah ${item}`}
+                        className="min-h-[34px] flex-1 rounded-[6px] border border-[#163A5F] bg-white px-2.5 text-[13px] text-[#111827]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleSaveEdit(realIdx)}
+                        aria-label="Simpan perubahan"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] bg-[#0E6245] text-white hover:bg-[#065F46]"
+                      >
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
-                          setEditingIndex(idx);
-                          setEditingValue(item);
-                          setFormError('');
+                          setEditingIndex(null);
+                          setEditingValue('');
                         }}
-                        aria-label={`Ubah ${item}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-transparent text-[#4B5563] hover:border-[#D9E0E8] hover:bg-white hover:text-[#163A5F]"
+                        aria-label="Batal ubah"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#758394] bg-white text-[#4B5563] hover:bg-[#F4F6F9]"
                       >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={items.length <= 1}
-                        onClick={() => onDelete(idx)}
-                        aria-label={`Hapus ${item}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-transparent text-[#4B5563] hover:border-[#FECDCA] hover:bg-[#FEF3F2] hover:text-[#B42318] disabled:opacity-40"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <X className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  ) : (
+                    <>
+                      <span className="truncate font-medium text-[#111827]">{item}</span>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingIndex(realIdx);
+                            setEditingValue(item);
+                            setFormError('');
+                          }}
+                          aria-label={`Ubah ${item}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-transparent text-[#4B5563] hover:border-[#D9E0E8] hover:bg-white hover:text-[#163A5F]"
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={items.length <= 1}
+                          onClick={() => onDelete(realIdx)}
+                          aria-label={`Hapus ${item}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-transparent text-[#4B5563] hover:border-[#FECDCA] hover:bg-[#FEF3F2] hover:text-[#B42318] disabled:opacity-40"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.totalItems}
+            startIndex={pagination.startIndex}
+            endIndex={pagination.endIndex}
+            onPageChange={(nextPage) => {
+              pagination.setPage(nextPage);
+              setEditingIndex(null);
+              setEditingValue('');
+            }}
+            itemLabel="data"
+            compact
+          />
+        </div>
 
         {footerNote && <p className="text-[11px] leading-relaxed text-[#596370]">{footerNote}</p>}
       </div>

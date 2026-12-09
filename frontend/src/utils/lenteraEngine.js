@@ -1,4 +1,4 @@
-import { CHANNELS, SCHOOL_REFERENCES } from '../data/referenceData';
+import { CHANNELS, SCHOOL_REFERENCES, SURABAYA_KECAMATAN } from '../data/referenceData';
 
 const SLANG_MAP = {
   gak: 'tidak',
@@ -160,13 +160,15 @@ function preprocessText(rawText) {
   return { caseFolded, normalized, tokens, stemmed };
 }
 
-function matchSchool(rawText, normalizedText, explicitNpsn, explicitSchoolName) {
+function matchSchool(rawText, normalizedText, explicitNpsn, explicitSchoolName, sourceLocationText) {
   if (explicitNpsn) {
     const byNpsn = SCHOOL_REFERENCES.find((s) => s.npsn === String(explicitNpsn).trim());
     if (byNpsn) return { school: byNpsn, similarity: 1.0 };
   }
 
-  const haystack = `${rawText} ${normalizedText} ${explicitSchoolName || ''}`.toLowerCase();
+  const haystack = `${rawText} ${normalizedText} ${explicitSchoolName || ''} ${
+    sourceLocationText || ''
+  }`.toLowerCase();
 
   for (const school of SCHOOL_REFERENCES) {
     if (haystack.includes(school.npsn)) {
@@ -183,6 +185,11 @@ function matchSchool(rawText, normalizedText, explicitNpsn, explicitSchoolName) 
   }
 
   return { school: null, similarity: 0 };
+}
+
+function detectDistrictFromText(rawText, sourceLocationText) {
+  const haystack = `${rawText || ''} ${sourceLocationText || ''}`.toLowerCase();
+  return SURABAYA_KECAMATAN.find((kec) => haystack.includes(kec.toLowerCase())) || null;
 }
 
 function detectCategory(normalizedText, tokens) {
@@ -273,8 +280,12 @@ export function processComplaintLocal(payload, existingComplaints = []) {
     rawText,
     prep.normalized,
     payload.npsn,
-    payload.schoolName
+    payload.schoolName,
+    payload.sourceLocationText
   );
+  const detectedKecamatan = school
+    ? school.kecamatan
+    : detectDistrictFromText(rawText, payload.sourceLocationText);
   const cls = detectCategory(prep.normalized, prep.tokens);
 
   const id = generateNextId(existingComplaints);
@@ -314,7 +325,7 @@ export function processComplaintLocal(payload, existingComplaints = []) {
     ? 'Sekolah Spesifik'
     : prep.normalized.includes('kota') || prep.normalized.includes('kebijakan')
       ? 'Tingkat Kota atau Kebijakan'
-      : prep.normalized.includes('wilayah') || prep.normalized.includes('kecamatan')
+      : detectedKecamatan || prep.normalized.includes('wilayah') || prep.normalized.includes('kecamatan')
         ? 'Tingkat Wilayah'
         : 'Belum Teridentifikasi';
 
@@ -329,6 +340,13 @@ export function processComplaintLocal(payload, existingComplaints = []) {
     channel,
     reportedAt,
     rawText,
+    reporterName: payload.reporterName || null,
+    sourceCategory: payload.sourceCategory || null,
+    sourceLocationText: payload.sourceLocationText || null,
+    sourceTargetAgency: payload.sourceTargetAgency || null,
+    attachments: Array.isArray(payload.attachments) ? payload.attachments : [],
+    sourceStatus: payload.sourceStatus || null,
+    rawPayload: payload.rawPayload || null,
     category: cls.category,
     subcategory: cls.subcategory,
     confidenceScore: cls.confidenceScore,
@@ -338,7 +356,7 @@ export function processComplaintLocal(payload, existingComplaints = []) {
     objectScope,
     schoolName: school ? school.schoolName : null,
     npsn: school ? school.npsn : null,
-    kecamatan: school ? school.kecamatan : null,
+    kecamatan: detectedKecamatan,
     kelurahan: school ? school.kelurahan : null,
     lat: school ? school.lat : null,
     lng: school ? school.lng : null,

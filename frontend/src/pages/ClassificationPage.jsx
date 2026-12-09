@@ -12,6 +12,7 @@ import {
   ConfidenceTierBadge,
   SimulationBadge,
 } from '../components/badges/StatusBadges';
+import { Pagination, usePagination } from '../components/common/Pagination';
 import { NlpDisclosurePanel } from '../components/nlp/NlpDisclosurePanel';
 
 const VERIFICATION_STYLES = {
@@ -20,9 +21,51 @@ const VERIFICATION_STYLES = {
   'Menunggu Verifikasi': 'border-[#FDE68A] bg-[#FEF9EC] text-[#92400E]',
 };
 
+function getVerificationReasons(complaint) {
+  if (!complaint || complaint.verificationStatus === 'Terverifikasi Operator') return [];
+  const reasons = [];
+
+  if (typeof complaint.confidenceScore === 'number' && complaint.confidenceScore < 0.8) {
+    const pct = `${(complaint.confidenceScore * 100).toFixed(1).replace('.', ',')}%`;
+    reasons.push(
+      complaint.confidenceScore < 0.6
+        ? `Keyakinan klasifikasi rendah (${pct}), perlu dipastikan kategori dan subkategorinya.`
+        : `Keyakinan klasifikasi sedang (${pct}, di bawah 80%), perlu konfirmasi kategori.`
+    );
+  }
+
+  if (complaint.potentialDuplicateOf) {
+    reasons.push(
+      `Diduga mirip dengan laporan ${complaint.potentialDuplicateOf} (perlu pengecekan manual, tidak digabung otomatis).`
+    );
+  }
+
+  if (
+    (complaint.objectScope === 'Sekolah Spesifik' && !complaint.npsn) ||
+    (complaint.npsn && complaint.coordinateStatus && complaint.coordinateStatus !== 'Terverifikasi')
+  ) {
+    reasons.push(
+      'Identitas NPSN atau koordinat satuan pendidikan belum terverifikasi di referensi Kemendikdasmen.'
+    );
+  }
+
+  if (complaint.verificationStatus === 'Perlu Tinjauan') {
+    reasons.push('Ditandai perlu tinjauan ulang sebelum diteruskan ke tahap tindak lanjut.');
+  }
+
+  if (reasons.length === 0) {
+    reasons.push(
+      `Laporan baru dari kanal ${complaint.channel}, menunggu konfirmasi akhir operator sebelum diteruskan.`
+    );
+  }
+
+  return reasons;
+}
+
 export function ClassificationPage({ complaints, onUpdateComplaint }) {
   const { isOperator } = useRole();
   const [queueTab, setQueueTab] = useState('unverified');
+  const [queueSort, setQueueSort] = useState('confidence-asc');
   const [selectedId, setSelectedId] = useState(null);
 
   // Draft form state for the selected complaint
@@ -50,9 +93,17 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
     } else if (queueTab === 'lowMedium') {
       list = list.filter((c) => c.confidenceScore < 0.8);
     }
+    if (queueSort === 'priority-desc') {
+      return list.sort((a, b) => (b.priorityScore ?? 0) - (a.priorityScore ?? 0));
+    }
+    if (queueSort === 'priority-asc') {
+      return list.sort((a, b) => (a.priorityScore ?? 0) - (b.priorityScore ?? 0));
+    }
     // Urutkan keyakinan terendah di atas agar kasus yang paling butuh koreksi tampil pertama
     return list.sort((a, b) => a.confidenceScore - b.confidenceScore);
-  }, [complaints, queueTab]);
+  }, [complaints, queueTab, queueSort]);
+
+  const queuePagination = usePagination(queueItems, 10);
 
   // Pastikan selalu ada item terpilih jika antrean tidak kosong
   useEffect(() => {
@@ -68,6 +119,11 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
   const selectedComplaint = useMemo(
     () => complaints.find((c) => c.id === selectedId) || null,
     [complaints, selectedId]
+  );
+
+  const verificationReasons = useMemo(
+    () => getVerificationReasons(selectedComplaint),
+    [selectedComplaint]
   );
 
   // Sinkronkan draft kontrol setiap kali aduan terpilih berubah
@@ -230,6 +286,25 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
             </button>
           </div>
 
+          <div className="flex items-center justify-between gap-2 border-b border-[#E5EAF0] bg-white px-3 py-2">
+            <label
+              htmlFor="cls-queue-sort"
+              className="text-[11px] font-medium text-[#596370]"
+            >
+              Urutkan:
+            </label>
+            <select
+              id="cls-queue-sort"
+              value={queueSort}
+              onChange={(e) => setQueueSort(e.target.value)}
+              className="min-h-[28px] rounded-[5px] border border-[#CBD5E1] bg-white px-2 text-[11px] font-medium text-[#111827]"
+            >
+              <option value="confidence-asc">Keyakinan terendah</option>
+              <option value="priority-desc">Prioritas: Tinggi → Rendah</option>
+              <option value="priority-asc">Prioritas: Rendah → Tinggi</option>
+            </select>
+          </div>
+
           {queueItems.length === 0 ? (
             <div className="p-6 text-center">
               <p className="text-[13px] font-medium text-[#111827]">
@@ -247,8 +322,9 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
               </button>
             </div>
           ) : (
-            <ul className="max-h-[600px] divide-y divide-[#EEF2F6] overflow-y-auto">
-              {queueItems.map((item) => {
+            <>
+              <ul className="max-h-[600px] divide-y divide-[#EEF2F6] overflow-y-auto">
+                {queuePagination.paginatedItems.map((item) => {
                 const active = item.id === selectedId;
                 return (
                   <li key={item.id}>
@@ -294,7 +370,18 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
                   </li>
                 );
               })}
-            </ul>
+              </ul>
+              <Pagination
+                page={queuePagination.page}
+                totalPages={queuePagination.totalPages}
+                totalItems={queuePagination.totalItems}
+                startIndex={queuePagination.startIndex}
+                endIndex={queuePagination.endIndex}
+                onPageChange={queuePagination.setPage}
+                itemLabel="aduan"
+                compact
+              />
+            </>
           )}
         </aside>
 
@@ -346,6 +433,31 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{saveError}</span>
+                  </div>
+                )}
+
+                {verificationReasons.length > 0 && (
+                  <div
+                    className={`rounded-[8px] border px-3.5 py-3 text-[12px] ${
+                      selectedComplaint.confidenceScore < 0.6 ||
+                      selectedComplaint.verificationStatus === 'Perlu Tinjauan'
+                        ? 'border-[#FECDCA] bg-[#FEF3F2] text-[#7A271A]'
+                        : 'border-[#FDE68A] bg-[#FEF9EC] text-[#92400E]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Alasan perlu verifikasi</span>
+                    </div>
+                    {verificationReasons.length === 1 ? (
+                      <p className="mt-1 leading-relaxed">{verificationReasons[0]}</p>
+                    ) : (
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4 leading-relaxed">
+                        {verificationReasons.map((reason) => (
+                          <li key={reason}>{reason}</li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 )}
 

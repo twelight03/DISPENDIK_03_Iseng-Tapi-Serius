@@ -16,6 +16,7 @@ import {
   SimulationBadge,
   StatusBadge,
 } from '../components/badges/StatusBadges';
+import { Pagination, usePagination } from '../components/common/Pagination';
 
 const TAB_LIST = [
   'Belum Ditindaklanjuti',
@@ -41,6 +42,7 @@ export function MonitoringPage({
   const requestedId = searchParams.get('id');
 
   const [statusTab, setStatusTab] = useState('Belum Ditindaklanjuti');
+  const [sortBy, setSortBy] = useState('priority-desc');
   const [selectedId, setSelectedId] = useState(null);
 
   // Action inspector draft state
@@ -79,8 +81,18 @@ export function MonitoringPage({
       statusTab === 'Semua'
         ? [...complaints]
         : complaints.filter((c) => c.status === statusTab);
-    return base.sort((a, b) => b.priorityScore - a.priorityScore);
-  }, [complaints, statusTab]);
+    return base.sort((a, b) => {
+      if (sortBy === 'priority-asc') {
+        return (a.priorityScore ?? 0) - (b.priorityScore ?? 0);
+      }
+      if (sortBy === 'newest') {
+        return new Date(b.reportedAt) - new Date(a.reportedAt);
+      }
+      return (b.priorityScore ?? 0) - (a.priorityScore ?? 0);
+    });
+  }, [complaints, statusTab, sortBy]);
+
+  const tablePagination = usePagination(visibleItems, 10);
 
   useEffect(() => {
     if (visibleItems.length === 0) {
@@ -217,41 +229,54 @@ export function MonitoringPage({
         </div>
       )}
 
-      {/* Status Filter Tabs */}
-      <div
-        role="tablist"
-        aria-label="Filter status tindak lanjut"
-        className="lentera-panel flex flex-wrap gap-1.5 p-2"
-      >
-        {TAB_LIST.map((tab) => {
-          const active = statusTab === tab;
-          return (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => {
-                setStatusTab(tab);
-                setSaveMessage(null);
-              }}
-              className={`min-h-[38px] rounded-[6px] px-3 py-1.5 text-[12px] font-medium transition-colors duration-150 ${
-                active
-                  ? 'bg-[#163A5F] text-white'
-                  : 'text-[#4B5563] hover:bg-[#F4F6F9] hover:text-[#111827]'
-              }`}
-            >
-              <span>{tab}</span>{' '}
-              <span
-                className={`font-mono-code ml-1 rounded-[4px] px-1.5 py-0.5 text-[11px] ${
-                  active ? 'bg-white/20 text-white' : 'bg-[#F4F6F9] text-[#596370]'
+      {/* Status Filter Tabs + Priority Sort */}
+      <div className="lentera-panel flex flex-wrap items-center justify-between gap-2 p-2">
+        <div
+          role="tablist"
+          aria-label="Filter status tindak lanjut"
+          className="flex flex-wrap gap-1.5"
+        >
+          {TAB_LIST.map((tab) => {
+            const active = statusTab === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setStatusTab(tab);
+                  setSaveMessage(null);
+                }}
+                className={`min-h-[38px] rounded-[6px] px-3 py-1.5 text-[12px] font-medium transition-colors duration-150 ${
+                  active
+                    ? 'bg-[#163A5F] text-white'
+                    : 'text-[#4B5563] hover:bg-[#F4F6F9] hover:text-[#111827]'
                 }`}
               >
-                {tabCounts[tab] ?? 0}
-              </span>
-            </button>
-          );
-        })}
+                <span>{tab}</span>{' '}
+                <span
+                  className={`font-mono-code ml-1 rounded-[4px] px-1.5 py-0.5 text-[11px] ${
+                    active ? 'bg-white/20 text-white' : 'bg-[#F4F6F9] text-[#596370]'
+                  }`}
+                >
+                  {tabCounts[tab] ?? 0}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <select
+          aria-label="Urutkan prioritas monitoring"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+          className="min-h-[36px] rounded-[6px] border border-[#D9E0E8] bg-white px-2.5 text-[12px] font-medium text-[#111827]"
+        >
+          <option value="priority-desc">Prioritas: Tinggi → Rendah</option>
+          <option value="priority-asc">Prioritas: Rendah → Tinggi</option>
+          <option value="newest">Terbaru</option>
+        </select>
       </div>
 
       {/* Split Workspace: Tracking Table (7/12) + Side Action Inspector (5/12) */}
@@ -285,12 +310,13 @@ export function MonitoringPage({
               </button>
             </div>
           ) : (
-            <div
-              tabIndex={0}
-              role="region"
-              aria-labelledby="monitoring-table-heading"
-              className="overflow-x-auto"
-            >
+            <>
+              <div
+                tabIndex={0}
+                role="region"
+                aria-labelledby="monitoring-table-heading"
+                className="overflow-x-auto"
+              >
               <table className="w-full min-w-[620px] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-[#E5EAF0] bg-[#FAFBFC] text-[12px] font-semibold text-[#4B5563]">
@@ -312,7 +338,7 @@ export function MonitoringPage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EEF2F6] text-[13px]">
-                  {visibleItems.map((item) => {
+                  {tablePagination.paginatedItems.map((item) => {
                     const isSelected = item.id === selectedId;
                     return (
                       <tr
@@ -364,7 +390,18 @@ export function MonitoringPage({
                   })}
                 </tbody>
               </table>
-            </div>
+              </div>
+              <Pagination
+                page={tablePagination.page}
+                totalPages={tablePagination.totalPages}
+                totalItems={tablePagination.totalItems}
+                startIndex={tablePagination.startIndex}
+                endIndex={tablePagination.endIndex}
+                onPageChange={tablePagination.setPage}
+                itemLabel="aduan"
+                className="border-t border-[#E5EAF0] bg-[#FAFBFC] px-4 py-3"
+              />
+            </>
           )}
         </section>
 

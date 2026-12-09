@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, FileSpreadsheet, Upload } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { useRole } from '../context/RoleContext';
 import { CHANNELS } from '../data/referenceData';
 import { createComplaint, importComplaintsBatch } from '../services/lenteraApi';
 import {
+  buildSampleCsvContent,
   extractAndValidateSheet,
   readSpreadsheetWorkbook,
   SAMPLE_IMPORT_ROWS,
@@ -15,11 +16,14 @@ import {
   PriorityBadge,
   SimulationBadge,
 } from '../components/badges/StatusBadges';
+import { Pagination, usePagination } from '../components/common/Pagination';
+import { AllComplaintsTab } from '../components/ingestion/AllComplaintsTab';
 
 const DEFAULT_DATETIME = '2026-12-08T10:30';
 
 export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }) {
   const { isOperator } = useRole();
+  const [pageTab, setPageTab] = useState('input');
   const [mode, setMode] = useState('manual');
 
   // Manual form state
@@ -38,13 +42,15 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
   const [fileName, setFileName] = useState('');
   const [sheetNames, setSheetNames] = useState([]);
   const [selectedSheet, setSelectedSheet] = useState('');
+  const [fallbackChannel, setFallbackChannel] = useState('auto');
   const [importValidation, setImportValidation] = useState(null);
   const [importError, setImportError] = useState(null);
   const [isImporting, setIsImporting] = useState(false);
   const [importSuccess, setImportSuccess] = useState(null);
 
-  // Queue filter state
+  // Queue filter & sort state
   const [queueFilter, setQueueFilter] = useState('all');
+  const [queueSort, setQueueSort] = useState('newest');
 
   const duplicateCount = useMemo(
     () => complaints.filter((c) => Boolean(c.potentialDuplicateOf)).length,
@@ -52,14 +58,23 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
   );
 
   const queueItems = useMemo(() => {
-    const sorted = [...complaints].sort(
-      (a, b) => new Date(b.reportedAt) - new Date(a.reportedAt)
-    );
-    if (queueFilter === 'duplicates') {
-      return sorted.filter((c) => Boolean(c.potentialDuplicateOf));
-    }
-    return sorted;
-  }, [complaints, queueFilter]);
+    const base =
+      queueFilter === 'duplicates'
+        ? complaints.filter((c) => Boolean(c.potentialDuplicateOf))
+        : [...complaints];
+
+    return base.sort((a, b) => {
+      if (queueSort === 'priority-desc') {
+        return (b.priorityScore ?? 0) - (a.priorityScore ?? 0);
+      }
+      if (queueSort === 'priority-asc') {
+        return (a.priorityScore ?? 0) - (b.priorityScore ?? 0);
+      }
+      return new Date(b.reportedAt) - new Date(a.reportedAt);
+    });
+  }, [complaints, queueFilter, queueSort]);
+
+  const queuePagination = usePagination(queueItems, 10);
 
   const handleResetManual = () => {
     setChannel('WargaKu');
@@ -134,7 +149,11 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
       setSheetNames(parsed.sheetNames);
       setSelectedSheet(parsed.defaultSheet);
 
-      const validation = extractAndValidateSheet(parsed.workbook, parsed.defaultSheet);
+      const validation = extractAndValidateSheet(
+        parsed.workbook,
+        parsed.defaultSheet,
+        fallbackChannel
+      );
       setImportValidation(validation);
     } catch (err) {
       setImportError(err?.message || 'Gagal membaca berkas CSV/Excel.');
@@ -149,12 +168,38 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
     setImportSuccess(null);
     if (!workbookRef) return;
     try {
-      const validation = extractAndValidateSheet(workbookRef, nextSheet);
+      const validation = extractAndValidateSheet(workbookRef, nextSheet, fallbackChannel);
       setImportValidation(validation);
     } catch (err) {
       setImportValidation(null);
       setImportError(err?.message || 'Gagal membaca sheet yang dipilih.');
     }
+  };
+
+  const handleFallbackChannelChange = (nextChannel) => {
+    setFallbackChannel(nextChannel);
+    if (!workbookRef || !selectedSheet) return;
+    setImportError(null);
+    try {
+      const validation = extractAndValidateSheet(workbookRef, selectedSheet, nextChannel);
+      setImportValidation(validation);
+    } catch (err) {
+      setImportValidation(null);
+      setImportError(err?.message || 'Gagal memvalidasi ulang dengan kanal terpilih.');
+    }
+  };
+
+  const handleDownloadTemplateCsv = () => {
+    const csv = buildSampleCsvContent();
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'template-impor-aduan-lentera.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const handleLoadSampleBatch = () => {
@@ -163,8 +208,8 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
     setWorkbookRef(null);
     setSheetNames([]);
     setSelectedSheet('');
-    setFileName('contoh-aduan-simulasi-2026.xlsx (Simulasi)');
-    setImportValidation(validateImportRows(SAMPLE_IMPORT_ROWS));
+    setFileName('contoh-aduan-4-kanal-simulasi.xlsx (Simulasi)');
+    setImportValidation(validateImportRows(SAMPLE_IMPORT_ROWS, fallbackChannel));
   };
 
   const handleConfirmImport = async () => {
@@ -195,32 +240,68 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
   return (
     <div className="space-y-5">
       {/* Page Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[#E5EAF0] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-[#111827]">
             Data Aduan &amp; Penghimpunan Lintas Kanal
           </h1>
           <p className="mt-1 text-[13px] text-[#4B5563]">
-            Himpun laporan dari 4 kanal resmi melalui input manual atau impor CSV/Excel, validasi
-            format, dan tandai indikasi laporan ganda sebelum klasifikasi.
+            Himpun laporan dari 4 kanal resmi atau jelajahi seluruh arsip aduan hingga subkategori
+            dengan filter checkbox.
           </p>
         </div>
-        <SimulationBadge label="DATA SIMULASI" />
+
+        <div
+          role="tablist"
+          aria-label="Pilih tampilan Data Aduan"
+          className="inline-flex rounded-[8px] border border-[#D9E0E8] bg-[#F4F6F9] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pageTab === 'input'}
+            onClick={() => setPageTab('input')}
+            className={`min-h-[36px] rounded-[6px] px-3.5 text-[12px] font-medium transition-colors ${
+              pageTab === 'input'
+                ? 'bg-white text-[#163A5F] shadow-xs'
+                : 'text-[#4B5563] hover:text-[#111827]'
+            }`}
+          >
+            Input &amp; Impor
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pageTab === 'all'}
+            onClick={() => setPageTab('all')}
+            className={`min-h-[36px] rounded-[6px] px-3.5 text-[12px] font-medium transition-colors ${
+              pageTab === 'all'
+                ? 'bg-white text-[#163A5F] shadow-xs'
+                : 'text-[#4B5563] hover:text-[#111827]'
+            }`}
+          >
+            Semua Data Aduan ({complaints.length})
+          </button>
+        </div>
       </div>
 
-      {!isOperator && (
-        <div
-          role="status"
-          className="rounded-[8px] border border-[#FDE68A] bg-[#FEF9EC] px-4 py-3 text-[13px] text-[#92400E]"
-        >
-          <strong>Mode tinjauan pimpinan:</strong> Penambahan atau impor data aduan hanya dapat
-          dilakukan oleh <strong>Operator Dispendik</strong>. Beralih ke peran Operator di topbar
-          untuk mencoba input.
-        </div>
-      )}
+      {pageTab === 'all' ? (
+        <AllComplaintsTab complaints={complaints} onSelectComplaint={onSelectComplaint} />
+      ) : (
+        <>
+          {!isOperator && (
+            <div
+              role="status"
+              className="rounded-[8px] border border-[#FDE68A] bg-[#FEF9EC] px-4 py-3 text-[13px] text-[#92400E]"
+            >
+              <strong>Mode tinjauan pimpinan:</strong> Penambahan atau impor data aduan hanya dapat
+              dilakukan oleh <strong>Operator Dispendik</strong>. Beralih ke peran Operator di topbar
+              untuk mencoba input.
+            </div>
+          )}
 
-      {/* 2-Column Split Workspace (7fr : 5fr) */}
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+          {/* 2-Column Split Workspace (7fr : 5fr) */}
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
         {/* Left 7 cols: Input Manual / Import CSV-XLSX */}
         <section
           aria-label="Formulir penghimpunan data aduan"
@@ -458,6 +539,35 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
             </form>
           ) : (
             <div className="space-y-4 p-5">
+              {/* Kanal default berkas (untuk file ekspor tunggal tanpa kolom kanal) */}
+              <div className="rounded-[8px] border border-[#E5EAF0] bg-[#F8FAFC] p-3.5">
+                <label
+                  htmlFor="import-fallback-channel"
+                  className="block text-[12px] font-semibold text-[#111827]"
+                >
+                  Sumber kanal berkas (Normalisasi lintas 4 platform)
+                </label>
+                <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <select
+                    id="import-fallback-channel"
+                    value={fallbackChannel}
+                    disabled={!isOperator}
+                    onChange={(e) => handleFallbackChannelChange(e.target.value)}
+                    className="min-h-[38px] w-full rounded-[6px] border border-[#758394] bg-white px-3 text-[12px] text-[#111827] sm:max-w-[280px]"
+                  >
+                    <option value="auto">Deteksi otomatis dari kolom kanal</option>
+                    {CHANNELS.map((ch) => (
+                      <option key={ch} value={ch}>
+                        Tetapkan semua baris sebagai: {ch}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-[11px] text-[#596370]">
+                    Pilih kanal jika berkas ekspor berasal dari 1 platform tanpa kolom kanal.
+                  </span>
+                </div>
+              </div>
+
               <div className="rounded-[8px] border border-dashed border-[#758394] bg-[#FAFBFC] p-5 text-center">
                 <FileSpreadsheet
                   className="mx-auto h-7 w-7 text-[#163A5F]"
@@ -466,16 +576,15 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
                 <p className="mt-2 text-[13px] font-semibold text-[#111827]">
                   Unggah berkas laporan (.csv atau .xlsx)
                 </p>
-                <p className="mx-auto mt-1 max-w-[54ch] text-[12px] text-[#4B5563]">
-                  Kolom wajib:{' '}
-                  <span className="font-mono-code text-[#111827]">channel</span>,{' '}
-                  <span className="font-mono-code text-[#111827]">reportedAt</span>,{' '}
-                  <span className="font-mono-code text-[#111827]">rawText</span>. Maksimal{' '}
+                <p className="mx-auto mt-1 max-w-[60ch] text-[12px] text-[#4B5563]">
+                  Otomatis mengenali 10 variabel lintas kanal (<strong>Tanggal laporan</strong>,{' '}
+                  <strong>Isi laporan</strong>, ID tiket, Nama pelapor, Kategori, Lokasi kejadian,
+                  OPD/Instansi tujuan, Lampiran, Status, dan Riwayat). Maksimal{' '}
                   <strong className="text-[#111827]">5 MB</strong> dan{' '}
-                  <strong className="text-[#111827]">2.000 baris</strong> per impor.
+                  <strong className="text-[#111827]">2.000 baris</strong>.
                 </p>
 
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   <label
                     className={`inline-flex min-h-[40px] items-center gap-2 rounded-[6px] bg-[#163A5F] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#0F2A47] ${
                       !isOperator ? 'pointer-events-none opacity-55' : ''
@@ -496,9 +605,18 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
                     type="button"
                     disabled={!isOperator}
                     onClick={handleLoadSampleBatch}
-                    className="min-h-[40px] rounded-[6px] border border-[#758394] bg-white px-4 py-2 text-[13px] font-medium text-[#111827] hover:bg-[#F4F6F9] disabled:opacity-55"
+                    className="min-h-[40px] rounded-[6px] border border-[#758394] bg-white px-3.5 py-2 text-[12px] font-medium text-[#111827] hover:bg-[#F4F6F9] disabled:opacity-55"
                   >
-                    Muat contoh data simulasi
+                    Muat contoh 4 kanal
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadTemplateCsv}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[6px] border border-[#D9E0E8] bg-white px-3.5 py-2 text-[12px] font-medium text-[#163A5F] hover:bg-[#EBF1F7]"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Unduh template CSV</span>
                   </button>
                 </div>
               </div>
@@ -588,6 +706,35 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
                     </button>
                   </div>
 
+                  {/* Pemetaan kolom otomatis lintas 4 kanal */}
+                  {importValidation.columnMapping?.matched?.length > 0 && (
+                    <div className="rounded-[6px] border border-[#E5EAF0] bg-[#FAFBFC] p-3 text-[11px]">
+                      <div className="font-semibold text-[#111827]">
+                        Kolom terdeteksi &amp; dinormalisasi otomatis (
+                        {importValidation.columnMapping.matched.length} variabel):
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {importValidation.columnMapping.matched.map((m) => (
+                          <span
+                            key={`${m.originalHeader}-${m.canonicalKey}`}
+                            className="inline-flex items-center gap-1 rounded-[4px] border border-[#D9E0E8] bg-white px-2 py-0.5 text-[#4B5563]"
+                          >
+                            <span className="font-medium text-[#111827]">{m.originalHeader}</span>
+                            <span className="text-[#596370]">→</span>
+                            <span className="font-mono-code text-[#163A5F]">{m.canonicalKey}</span>
+                          </span>
+                        ))}
+                      </div>
+                      {importValidation.columnMapping.unmapped?.length > 0 && (
+                        <p className="mt-1.5 text-[#596370]">
+                          Kolom spesifik kanal lain tersimpan utuh di{' '}
+                          <span className="font-mono-code">rawPayload</span>:{' '}
+                          {importValidation.columnMapping.unmapped.join(', ')}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   {importValidation.invalidRows.length > 0 && (
                     <div className="rounded-[6px] border border-[#FECDCA] bg-[#FEF3F2] p-3 text-[12px] text-[#B42318]">
                       <div className="font-semibold">
@@ -662,31 +809,43 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 border-b border-[#E5EAF0] bg-white px-4 py-2.5">
-            <button
-              type="button"
-              aria-pressed={queueFilter === 'all'}
-              onClick={() => setQueueFilter('all')}
-              className={`min-h-[30px] rounded-[4px] px-2.5 text-[12px] font-medium ${
-                queueFilter === 'all'
-                  ? 'bg-[#EBF1F7] text-[#163A5F]'
-                  : 'text-[#4B5563] hover:bg-[#F4F6F9]'
-              }`}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5EAF0] bg-white px-4 py-2.5">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-pressed={queueFilter === 'all'}
+                onClick={() => setQueueFilter('all')}
+                className={`min-h-[30px] rounded-[4px] px-2.5 text-[12px] font-medium ${
+                  queueFilter === 'all'
+                    ? 'bg-[#EBF1F7] text-[#163A5F]'
+                    : 'text-[#4B5563] hover:bg-[#F4F6F9]'
+                }`}
+              >
+                Semua ({complaints.length})
+              </button>
+              <button
+                type="button"
+                aria-pressed={queueFilter === 'duplicates'}
+                onClick={() => setQueueFilter('duplicates')}
+                className={`min-h-[30px] rounded-[4px] px-2.5 text-[12px] font-medium ${
+                  queueFilter === 'duplicates'
+                    ? 'bg-[#FEF9EC] text-[#92400E]'
+                    : 'text-[#4B5563] hover:bg-[#F4F6F9]'
+                }`}
+              >
+                Duplikat ({duplicateCount})
+              </button>
+            </div>
+            <select
+              aria-label="Urutkan antrean masuk"
+              value={queueSort}
+              onChange={(e) => setQueueSort(e.target.value)}
+              className="min-h-[30px] rounded-[5px] border border-[#CBD5E1] bg-white px-2 text-[11px] font-medium text-[#111827]"
             >
-              Semua ({complaints.length})
-            </button>
-            <button
-              type="button"
-              aria-pressed={queueFilter === 'duplicates'}
-              onClick={() => setQueueFilter('duplicates')}
-              className={`min-h-[30px] rounded-[4px] px-2.5 text-[12px] font-medium ${
-                queueFilter === 'duplicates'
-                  ? 'bg-[#FEF9EC] text-[#92400E]'
-                  : 'text-[#4B5563] hover:bg-[#F4F6F9]'
-              }`}
-            >
-              Indikasi duplikat ({duplicateCount})
-            </button>
+              <option value="newest">Terbaru</option>
+              <option value="priority-desc">Prioritas: Tinggi → Rendah</option>
+              <option value="priority-asc">Prioritas: Rendah → Tinggi</option>
+            </select>
           </div>
 
           {queueItems.length === 0 ? (
@@ -694,8 +853,9 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
               Tidak ada laporan pada filter antrean ini.
             </div>
           ) : (
-            <ul className="max-h-[540px] divide-y divide-[#EEF2F6] overflow-y-auto">
-              {queueItems.map((item) => (
+            <>
+              <ul className="max-h-[540px] divide-y divide-[#EEF2F6] overflow-y-auto">
+                {queuePagination.paginatedItems.map((item) => (
                 <li key={item.id} className="p-4 hover:bg-[#F8FAFC]">
                   <div className="flex items-center justify-between gap-2">
                     <button
@@ -745,10 +905,23 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
                   </div>
                 </li>
               ))}
-            </ul>
+              </ul>
+              <Pagination
+                page={queuePagination.page}
+                totalPages={queuePagination.totalPages}
+                totalItems={queuePagination.totalItems}
+                startIndex={queuePagination.startIndex}
+                endIndex={queuePagination.endIndex}
+                onPageChange={queuePagination.setPage}
+                itemLabel="aduan"
+                compact
+              />
+            </>
           )}
         </aside>
-      </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

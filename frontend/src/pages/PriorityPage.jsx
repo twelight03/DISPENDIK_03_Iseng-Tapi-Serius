@@ -4,6 +4,7 @@ import { useRole } from '../context/RoleContext';
 import { updatePriority } from '../services/lenteraApi';
 import { formatDateShortId } from '../utils/formatters';
 import { PriorityBadge, SimulationBadge } from '../components/badges/StatusBadges';
+import { Pagination, usePagination } from '../components/common/Pagination';
 
 const FACTOR_LABELS = {
   urgensi: 'Urgensi (35%)',
@@ -23,6 +24,7 @@ function getSystemRecommendation(score) {
 export function PriorityPage({ complaints, onUpdateComplaint }) {
   const { isOperator } = useRole();
   const [filterTab, setFilterTab] = useState('all');
+  const [sortDir, setSortDir] = useState('desc');
   const [selectedId, setSelectedId] = useState(null);
   const [draftPriority, setDraftPriority] = useState('Tinggi');
   const [overrideNote, setOverrideNote] = useState('');
@@ -43,8 +45,14 @@ export function PriorityPage({ complaints, onUpdateComplaint }) {
     } else if (filterTab === 'crossAgency') {
       list = list.filter((c) => c.priorityBreakdown?.crossAgency);
     }
-    return list.sort((a, b) => b.priorityScore - a.priorityScore);
-  }, [complaints, filterTab]);
+    return list.sort((a, b) =>
+      sortDir === 'asc'
+        ? a.priorityScore - b.priorityScore
+        : b.priorityScore - a.priorityScore
+    );
+  }, [complaints, filterTab, sortDir]);
+
+  const tablePagination = usePagination(sortedItems, 10);
 
   useEffect(() => {
     if (sortedItems.length === 0) {
@@ -146,11 +154,22 @@ export function PriorityPage({ complaints, onUpdateComplaint }) {
               Antrean terurut skor prioritas
             </h2>
 
-            <div
-              role="tablist"
-              aria-label="Filter antrean prioritas"
-              className="inline-flex flex-wrap rounded-[6px] border border-[#D9E0E8] bg-white p-0.5"
-            >
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Urutkan prioritas"
+                value={sortDir}
+                onChange={(e) => setSortDir(e.target.value)}
+                className="min-h-[34px] rounded-[6px] border border-[#D9E0E8] bg-white px-2.5 text-[12px] font-medium text-[#111827]"
+              >
+                <option value="desc">Tinggi → Rendah</option>
+                <option value="asc">Rendah → Tinggi</option>
+              </select>
+
+              <div
+                role="tablist"
+                aria-label="Filter antrean prioritas"
+                className="inline-flex flex-wrap rounded-[6px] border border-[#D9E0E8] bg-white p-0.5"
+              >
               <button
                 type="button"
                 role="tab"
@@ -190,6 +209,7 @@ export function PriorityPage({ complaints, onUpdateComplaint }) {
               >
                 Lintas instansi ({counts.crossAgency})
               </button>
+              </div>
             </div>
           </div>
 
@@ -198,12 +218,13 @@ export function PriorityPage({ complaints, onUpdateComplaint }) {
               Tidak ada aduan pada filter prioritas ini.
             </div>
           ) : (
-            <div
-              tabIndex={0}
-              role="region"
-              aria-labelledby="priority-queue-heading"
-              className="overflow-x-auto"
-            >
+            <>
+              <div
+                tabIndex={0}
+                role="region"
+                aria-labelledby="priority-queue-heading"
+                className="overflow-x-auto"
+              >
               <table className="w-full min-w-[600px] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-[#E5EAF0] bg-[#FAFBFC] text-[12px] font-semibold text-[#4B5563]">
@@ -228,7 +249,7 @@ export function PriorityPage({ complaints, onUpdateComplaint }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EEF2F6] text-[13px]">
-                  {sortedItems.map((item) => {
+                  {tablePagination.paginatedItems.map((item) => {
                     const isSelected = item.id === selectedId;
                     const isCross = Boolean(item.priorityBreakdown?.crossAgency);
                     return (
@@ -268,7 +289,7 @@ export function PriorityPage({ complaints, onUpdateComplaint }) {
                           {item.priorityScore.toFixed(1).replace('.', ',')}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <PriorityBadge priority={item.priority} />
+                          <PriorityBadge priority={item.priority} showLabel={false} />
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           {isCross ? (
@@ -284,7 +305,18 @@ export function PriorityPage({ complaints, onUpdateComplaint }) {
                   })}
                 </tbody>
               </table>
-            </div>
+              </div>
+              <Pagination
+                page={tablePagination.page}
+                totalPages={tablePagination.totalPages}
+                totalItems={tablePagination.totalItems}
+                startIndex={tablePagination.startIndex}
+                endIndex={tablePagination.endIndex}
+                onPageChange={tablePagination.setPage}
+                itemLabel="aduan"
+                className="border-t border-[#E5EAF0] bg-[#FAFBFC] px-4 py-3"
+              />
+            </>
           )}
         </section>
 
