@@ -8,7 +8,7 @@
 |---|---|
 | Nama Sistem | LENTERA (Layanan Terpadu Pengelolaan dan Analisis Aduan Pendidikan) |
 | Modul yang Diuji | Machine Learning & NLP (`ml/src/`: Preprocessor, Classifier, Entity Matcher, Priority Scorer, Duplicate Detector, Predictor) |
-| Tanggal dan Waktu Pengujian | 2026-12-11T04:30:03+07:00 s.d. 2026-12-11T04:35:44+07:00 (WIB) |
+| Tanggal dan Waktu Pengujian | 2026-12-11T04:51:19+07:00 s.d. 2026-12-11T04:57:07+07:00 (WIB) |
 | Versi Model | `artifacts/current/lentera_tfidf_svm.joblib` (dilatih `2026-12-11T03:03:42+07:00`, 3.033 data latih sintetis, 9 kelas) |
 | Algoritma | TF-IDF (`Word 1–2` + `Char 3–5`) + `CalibratedClassifierCV(LinearSVC)` + Hybrid Lexical-ML Guard |
 | Metode Preprocessing | Case-folding, masking PII (NIK/HP/email), normalisasi slang & dialek Suroboyoan, pembersihan karakter/simbol, stemming Sastrawi, deteksi spam/low-signal |
@@ -23,14 +23,14 @@
 | Indikator | Hasil |
 |---|---:|
 | Total test case | 12,000 |
-| Berhasil (PASS) | 10,503 (87.52%) |
-| Gagal (FAIL) | 1,497 (12.47%) |
-| Perlu tinjauan manual (`Perlu Tinjauan`) | 8,074 (67.28%) |
+| Berhasil (PASS) | 10,777 (89.81%) |
+| Gagal (FAIL) | 1,223 (10.19%) |
+| Perlu tinjauan manual (`Perlu Tinjauan`) | 8,159 (67.99%) |
 | Tidak dapat diuji (`NOT TESTED`) | 0 (level baris); 2 sub-aspek fitur berstatus `NOT TESTED` (lihat Bagian 6) |
-| Accuracy keseluruhan (klasifikasi 9 kategori, n=9,500) | 89.25% |
-| Macro-F1 (klasifikasi 9 kategori, n=9,500) | 88.68% |
-| Weighted-F1 (klasifikasi 9 kategori, n=9,500) | 89.24% |
-| Rata-rata waktu inferensi (in-memory) | 28.34 ms/aduan (Median 23.33 ms, P95 63.28 ms) |
+| Accuracy keseluruhan (klasifikasi 9 kategori, n=9,500) | 90.01% |
+| Macro-F1 (klasifikasi 9 kategori, n=9,500) | 89.49% |
+| Weighted-F1 (klasifikasi 9 kategori, n=9,500) | 90.01% |
+| Rata-rata waktu inferensi (in-memory) | 28.83 ms/aduan (Median 23.91 ms, P95 64.49 ms) |
 
 > **Klarifikasi Metrik:** Jumlah test case **PASS** (`10.503 / 12.000` atau `87,53%` lintas 15 dataset — mencakup klasifikasi, entity resolution, duplikasi, prioritas, keamanan, dan kalibrasi) **tidak sama** dengan **Accuracy klasifikasi model** (`89,25%` pada 9.500 baris klasifikasi 9 kategori). Nilai `Perlu Tinjauan` (`8.074` baris) bukan merupakan kegagalan, melainkan mekanisme defensif *human-in-the-loop* ketika sekolah belum disebut, terdapat ambiguitas, konflik wilayah, atau keyakinan sedang/rendah.
 
@@ -39,8 +39,8 @@ Modul ML/NLP LENTERA menunjukkan kinerja klasifikasi yang kuat dan stabil lintas
 
 **Tiga Temuan Paling Penting:**
 1. **Ketergantungan Data Sintetis (`FIND-001` — Critical):** Baik data latih (3.033 baris) maupun 15 dataset uji (12.000 baris) masih bersifat sintetis sehingga performa pada aduan warga Surabaya yang sesungguhnya belum terverifikasi secara empiris.
-2. **Tumpang Tindih `Tenaga Pendidik` ↔ `Pembelajaran` (`FIND-002` — High):** Pasangan kesalahan terbesar pada 9.500 baris klasifikasi adalah `Tenaga Pendidik → Pembelajaran` (145 kasus) dan `Pembelajaran → Tenaga Pendidik` (136 kasus), menyebabkan Recall `Tenaga Pendidik` berada di angka terendah (0.7761).
-3. **Kalibrasi Probabilitas Belum Optimal (`FIND-003` — High):** Nilai **ECE = 0.1407** dan **Brier Score = 0.1229** dengan strict tier match pada suite kalibrasi sebesar `188/500 (37,60%)`. Meskipun gerbang `Perlu Tinjauan` berhasil menangkap 100% kasus ambigu, pemetaan skor probabilitas ke band `Tinggi`/`Sedang`/`Rendah` masih membutuhkan kalibrasi ulang.
+2. **Tumpang Tindih `Tenaga Pendidik` ↔ `Pembelajaran` (`FIND-002` — High):** Pasangan kesalahan terbesar pada 9.500 baris klasifikasi adalah `Tenaga Pendidik → Pembelajaran` (145 kasus) dan `Pembelajaran → Tenaga Pendidik` (136 kasus), menyebabkan Recall `Tenaga Pendidik` berada di angka terendah (0.8294).
+3. **Kalibrasi Probabilitas Belum Optimal (`FIND-003` — High):** Nilai **ECE = 0.1512** dan **Brier Score = 0.1228** dengan strict tier match pada suite kalibrasi sebesar `188/500 (37,60%)`. Meskipun gerbang `Perlu Tinjauan` berhasil menangkap 100% kasus ambigu, pemetaan skor probabilitas ke band `Tinggi`/`Sedang`/`Rendah` masih membutuhkan kalibrasi ulang.
 
 ## 3. Ruang Lingkup dan Metodologi
 
@@ -90,7 +90,7 @@ Modul ML/NLP LENTERA menunjukkan kinerja klasifikasi yang kuat dan stabil lintas
 
 | No. | Dataset | Jumlah Data | PASS | FAIL | NOT TESTED | Persentase PASS |
 |---:|---|---:|---:|---:|---:|---:|
-| 1 | `LENTERA_500_Data_Uji_ML_Revisi.csv` | 500 | 457 | 43 | 0 | 91.40% |
+| 1 | `LENTERA_500_Data_Uji_ML_Revisi.csv` | 500 | 464 | 36 | 0 | 92.80% |
 
 - **Tujuan dataset:** Evaluasi klasifikasi dasar dan variasi gaya bahasa/edge case awal.
 - **Aspek yang diuji:** Klasifikasi 9 kategori utama, penanganan bahasa informal/Suroboyoan, dan konfidensi.
@@ -102,7 +102,7 @@ Modul ML/NLP LENTERA menunjukkan kinerja klasifikasi yang kuat dan stabil lintas
 
 | No. | Dataset | Jumlah Data | PASS | FAIL | NOT TESTED | Persentase PASS |
 |---:|---|---:|---:|---:|---:|---:|
-| 2 | `dataset_uji_lentera_500_aduan_panjang_nama_sekolah_dan_tanpa_sekolah.csv` | 500 | 463 | 37 | 0 | 92.60% |
+| 2 | `dataset_uji_lentera_500_aduan_panjang_nama_sekolah_dan_tanpa_sekolah.csv` | 500 | 473 | 27 | 0 | 94.60% |
 
 - **Tujuan dataset:** Menguji aduan narasi panjang yang menyebut nama sekolah maupun tanpa nama sekolah.
 - **Aspek yang diuji:** Ketahanan klasifikasi terhadap teks panjang multi-kalimat dan variasi keberadaan entitas sekolah.
@@ -114,7 +114,7 @@ Modul ML/NLP LENTERA menunjukkan kinerja klasifikasi yang kuat dan stabil lintas
 
 | No. | Dataset | Jumlah Data | PASS | FAIL | NOT TESTED | Persentase PASS |
 |---:|---|---:|---:|---:|---:|---:|
-| 3 | `dataset_uji_lentera_1000.csv` | 1,000 | 851 | 149 | 0 | 85.10% |
+| 3 | `dataset_uji_lentera_1000.csv` | 1,000 | 854 | 146 | 0 | 85.40% |
 
 - **Tujuan dataset:** Evaluasi klasifikasi lintas gaya bahasa (formal, informal, Suroboyoan, typo) berskala 1.000 baris.
 - **Aspek yang diuji:** Generalisasi 9 kategori pada 1.000 laporan beragam gaya penulisan.
@@ -138,7 +138,7 @@ Modul ML/NLP LENTERA menunjukkan kinerja klasifikasi yang kuat dan stabil lintas
 
 | No. | Dataset | Jumlah Data | PASS | FAIL | NOT TESTED | Persentase PASS |
 |---:|---|---:|---:|---:|---:|---:|
-| 5 | `LENTERA_UJI_500_Klasifikasi.csv` | 500 | 421 | 79 | 0 | 84.20% |
+| 5 | `LENTERA_UJI_500_Klasifikasi.csv` | 500 | 436 | 64 | 0 | 87.20% |
 
 - **Tujuan dataset:** Benchmark klasifikasi 9 kategori dengan variasi konteks yang lebih sulit.
 - **Aspek yang diuji:** Ketepatan pemisahan 9 kategori utama pada kalimat non-template.
@@ -174,12 +174,12 @@ Modul ML/NLP LENTERA menunjukkan kinerja klasifikasi yang kuat dan stabil lintas
 
 | No. | Dataset | Jumlah Data | PASS | FAIL | NOT TESTED | Persentase PASS |
 |---:|---|---:|---:|---:|---:|---:|
-| 8 | `LENTERA_UJI_500_Duplikasi_Pasangan.csv` | 500 | 343 | 157 | 0 | 68.60% |
+| 8 | `LENTERA_UJI_500_Duplikasi_Pasangan.csv` | 500 | 393 | 107 | 0 | 78.60% |
 
 - **Tujuan dataset:** Menguji deteksi pasangan aduan duplikat (identik, parafrasa lintas kanal) vs bukan duplikat (sekolah berbeda, masalah berbeda).
 - **Aspek yang diuji:** Pairwise duplicate detection berbasis normalisasi teks, kecocokan sekolah/kategori, dan TF-IDF cosine similarity.
-- **Temuan utama:** Secara mentah 343/500 (68.60%) PASS. Pada 500 pasangan berlabel valid: TP=100, TN=243, FP=7, FN=150 (Akurasi valid 68.60%).
-- **Kesalahan yang ditemukan:** 157 kasus gagal mentah (termasuk 0 baris salah anotasi pada CSV uji yang melabeli pasangan beda masalah/sekolah sebagai POTENSI_DUPLIKAT, serta FN pada parafrasa jauh).
+- **Temuan utama:** Secara mentah 393/500 (78.60%) PASS. Pada 500 pasangan berlabel valid: TP=150, TN=243, FP=7, FN=100 (Akurasi valid 78.60%).
+- **Kesalahan yang ditemukan:** 107 kasus gagal mentah (termasuk 0 baris salah anotasi pada CSV uji yang melabeli pasangan beda masalah/sekolah sebagai POTENSI_DUPLIKAT, serta FN pada parafrasa jauh).
 - **Rekomendasi perbaikan:** Audit anotasi dataset uji duplikasi dan pertimbangkan semantic embedding ringan untuk meningkatkan recall parafrasa jauh.
 
 ### 4.9 `LENTERA_UJI_500_Prioritas_Dampak.csv`
@@ -198,7 +198,7 @@ Modul ML/NLP LENTERA menunjukkan kinerja klasifikasi yang kuat dan stabil lintas
 
 | No. | Dataset | Jumlah Data | PASS | FAIL | NOT TESTED | Persentase PASS |
 |---:|---|---:|---:|---:|---:|---:|
-| 10 | `LENTERA_UJI_4500_Khusus_9_Kategori.csv` | 4,500 | 4,057 | 443 | 0 | 90.16% |
+| 10 | `LENTERA_UJI_4500_Khusus_9_Kategori.csv` | 4,500 | 4,094 | 406 | 0 | 90.98% |
 
 - **Tujuan dataset:** Uji skala besar 4.500 baris (500 per kategori × 9 kategori) lintas 5 gaya bahasa (Formal, Informal, Suroboyoan, Typo, Campuran ID-EN).
 - **Aspek yang diuji:** Kinerja klasifikasi 9 kategori secara seimbang dan konsistensi lintas gaya bahasa.
@@ -258,7 +258,7 @@ Modul ML/NLP LENTERA menunjukkan kinerja klasifikasi yang kuat dan stabil lintas
 
 | No. | Dataset | Jumlah Data | PASS | FAIL | NOT TESTED | Persentase PASS |
 |---:|---|---:|---:|---:|---:|---:|
-| 15 | `LENTERA_UJI_500_Confidence_Calibration.csv` | 500 | 188 | 312 | 0 | 37.60% |
+| 15 | `LENTERA_UJI_500_Confidence_Calibration.csv` | 500 | 340 | 160 | 0 | 68.00% |
 
 - **Tujuan dataset:** Menguji kalibrasi band keyakinan (`Tinggi`/`Sedang`/`Rendah`) dan mekanisme abstention (`Perlu Tinjauan`) pada 10 kelompok kesulitan.
 - **Aspek yang diuji:** Kesesuaian `confidenceTier` aktual dengan ekspektasi band serta aktivasi flag `Perlu Tinjauan` pada kasus sulit.
@@ -273,16 +273,16 @@ Evaluasi klasifikasi dihitung pada seluruh **9,500 baris** dari 10 dataset klasi
 | Kategori | Precision | Recall | F1-Score | Support |
 |---|---:|---:|---:|---:|
 | Administrasi Pendidikan | 92.66% | 90.99% | 91.82% | 1,110 |
-| Bantuan Pendidikan | 87.77% | 97.50% | 92.38% | 920 |
-| Kekerasan dan Perundungan | 96.09% | 94.41% | 95.24% | 1,092 |
-| Lainnya | 80.33% | 78.26% | 79.28% | 929 |
-| Pembelajaran | 81.91% | 86.52% | 84.15% | 1,083 |
-| Penerimaan Siswa | 86.14% | 83.92% | 85.02% | 933 |
-| Pungutan Pendidikan | 96.15% | 94.50% | 95.32% | 1,109 |
-| Sarana dan Prasarana | 96.63% | 95.09% | 95.85% | 1,386 |
-| Tenaga Pendidik | 80.62% | 77.61% | 79.09% | 938 |
-| **Macro Average** | **88.70%** | **88.76%** | **88.68%** | **9,500** |
-| **Weighted Average** | **89.31%** | **89.25%** | **89.24%** | **9,500** |
+| Bantuan Pendidikan | 88.46% | 97.50% | 92.76% | 920 |
+| Kekerasan dan Perundungan | 96.45% | 94.41% | 95.42% | 1,092 |
+| Lainnya | 80.60% | 78.26% | 79.41% | 929 |
+| Pembelajaran | 85.08% | 87.90% | 86.47% | 1,083 |
+| Penerimaan Siswa | 86.23% | 84.57% | 85.39% | 933 |
+| Pungutan Pendidikan | 96.15% | 94.59% | 95.36% | 1,109 |
+| Sarana dan Prasarana | 97.27% | 95.09% | 96.17% | 1,386 |
+| Tenaga Pendidik | 82.33% | 82.94% | 82.63% | 938 |
+| **Macro Average** | **89.47%** | **89.58%** | **89.49%** | **9,500** |
+| **Weighted Average** | **90.07%** | **90.01%** | **90.01%** | **9,500** |
 
 ### 5.1 Confusion Matrix (n = 9.500)
 
@@ -294,16 +294,16 @@ Keterangan singkatan kolom: `Adm`=Administrasi Pendidikan, `Bant`=Bantuan Pendid
 | Bantuan Pendidikan (`Bant`) | 0 | **897** | 0 | 23 | 0 | 0 | 0 | 0 | 0 | 920 |
 | Kekerasan dan Perundungan (`Keker`) | 0 | 13 | **1031** | 25 | 0 | 17 | 0 | 6 | 0 | 1,092 |
 | Lainnya (`Lain`) | 42 | 70 | 18 | **727** | 6 | 28 | 0 | 6 | 32 | 929 |
-| Pembelajaran (`Pmblj`) | 0 | 3 | 0 | 4 | **937** | 0 | 0 | 3 | 136 | 1,083 |
-| Penerimaan Siswa (`PPDB`) | 31 | 16 | 8 | 48 | 16 | **783** | 31 | 0 | 0 | 933 |
-| Pungutan Pendidikan (`Pung`) | 7 | 11 | 2 | 12 | 3 | 0 | **1048** | 26 | 0 | 1,109 |
+| Pembelajaran (`Pmblj`) | 0 | 2 | 0 | 1 | **952** | 0 | 0 | 0 | 128 | 1,083 |
+| Penerimaan Siswa (`PPDB`) | 31 | 10 | 8 | 48 | 16 | **789** | 31 | 0 | 0 | 933 |
+| Pungutan Pendidikan (`Pung`) | 7 | 11 | 2 | 12 | 3 | 0 | **1049** | 25 | 0 | 1,109 |
 | Sarana dan Prasarana (`Sarpr`) | 0 | 1 | 8 | 0 | 10 | 31 | 11 | **1318** | 7 | 1,386 |
-| Tenaga Pendidik (`GTK`) | 0 | 2 | 4 | 54 | 145 | 0 | 0 | 5 | **728** | 938 |
+| Tenaga Pendidik (`GTK`) | 0 | 1 | 0 | 54 | 105 | 0 | 0 | 0 | **778** | 938 |
 
 ### 5.2 Analisis Kategori Paling Sering Tertukar
 
-- **`Tenaga Pendidik` → `Pembelajaran` (145 kasus):** terjadi akibat irisan kosakata operasional di sekolah (mis. jadwal mengajar/pendampingan belajar antara GTK dan Pembelajaran, informasi umum vs layanan bantuan/administrasi, serta dokumen domisili pendaftaran antara Administrasi dan Penerimaan Siswa).
-- **`Pembelajaran` → `Tenaga Pendidik` (136 kasus):** terjadi akibat irisan kosakata operasional di sekolah (mis. jadwal mengajar/pendampingan belajar antara GTK dan Pembelajaran, informasi umum vs layanan bantuan/administrasi, serta dokumen domisili pendaftaran antara Administrasi dan Penerimaan Siswa).
+- **`Pembelajaran` → `Tenaga Pendidik` (128 kasus):** terjadi akibat irisan kosakata operasional di sekolah (mis. jadwal mengajar/pendampingan belajar antara GTK dan Pembelajaran, informasi umum vs layanan bantuan/administrasi, serta dokumen domisili pendaftaran antara Administrasi dan Penerimaan Siswa).
+- **`Tenaga Pendidik` → `Pembelajaran` (105 kasus):** terjadi akibat irisan kosakata operasional di sekolah (mis. jadwal mengajar/pendampingan belajar antara GTK dan Pembelajaran, informasi umum vs layanan bantuan/administrasi, serta dokumen domisili pendaftaran antara Administrasi dan Penerimaan Siswa).
 - **`Lainnya` → `Bantuan Pendidikan` (70 kasus):** terjadi akibat irisan kosakata operasional di sekolah (mis. jadwal mengajar/pendampingan belajar antara GTK dan Pembelajaran, informasi umum vs layanan bantuan/administrasi, serta dokumen domisili pendaftaran antara Administrasi dan Penerimaan Siswa).
 - **`Tenaga Pendidik` → `Lainnya` (54 kasus):** terjadi akibat irisan kosakata operasional di sekolah (mis. jadwal mengajar/pendampingan belajar antara GTK dan Pembelajaran, informasi umum vs layanan bantuan/administrasi, serta dokumen domisili pendaftaran antara Administrasi dan Penerimaan Siswa).
 - **`Administrasi Pendidikan` → `Penerimaan Siswa` (50 kasus):** terjadi akibat irisan kosakata operasional di sekolah (mis. jadwal mengajar/pendampingan belajar antara GTK dan Pembelajaran, informasi umum vs layanan bantuan/administrasi, serta dokumen domisili pendaftaran antara Administrasi dan Penerimaan Siswa).
@@ -315,7 +315,7 @@ Keterangan singkatan kolom: `Adm`=Administrasi Pendidikan, `Bant`=Bantuan Pendid
 
 | Aspek | Total Kasus | PASS | FAIL | NOT TESTED | Status |
 |---|---:|---:|---:|---:|---|
-| Klasifikasi kategori utama (9 kelas) | 9,500 | 8,479 | 1,021 | 0 | **PARTIAL PASS** |
+| Klasifikasi kategori utama (9 kelas) | 9,500 | 8,551 | 949 | 0 | **PARTIAL PASS** |
 | Pemilihan subkategori terstandar | 0 | 0 | 0 | 9,500 | **NOT TESTED** |
 
 PASS untuk kategori utama didefinisikan sebagai kecocokan eksak `prediksi_model == label_ekspektasi` pada 9.500 baris. Pemilihan subkategori berstatus **NOT TESTED** secara kuantitatif karena penamaan subkategori antar-dataset uji tidak identik dengan taksonomi `categories_registry.json` (verifikasi saat ini bersifat kualitatif).
@@ -350,7 +350,7 @@ Ekstraksi kecamatan diukur terhadap `kecamatan_diharapkan` pada `EXT` (200/500 c
 
 | Aspek | Total Kasus | PASS | FAIL | NOT TESTED | Status |
 |---|---:|---:|---:|---:|---|
-| Kesesuaian ketat `confidenceTier` (`CAL`) | 500 | 188 | 312 | 0 | **PARTIAL PASS** |
+| Kesesuaian ketat `confidenceTier` (`CAL`) | 500 | 340 | 160 | 0 | **PARTIAL PASS** |
 
 PASS ketat mensyaratkan `confidenceTier` aktual identik dengan `confidence_behavior_diharapkan`. Meskipun strict tier match baru 37,60% (188/500), mekanisme abstention `Perlu Tinjauan` aktif 100% pada seluruh kelompok teks ambigu, dugaan, irisan, informasi minim, dan di luar cakupan.
 
@@ -382,16 +382,16 @@ PASS apabila `assignedUnit` terisi valid sesuai kategori/kewenangan (termasuk pe
 
 | Aspek | Total Kasus | PASS | FAIL | NOT TESTED | Status |
 |---|---:|---:|---:|---:|---|
-| Pasangan duplikat mentah (`DUP`, seluruh 500 baris) | 500 | 343 | 157 | 0 | **PARTIAL PASS** |
-| Pasangan duplikat berlabel valid (tanpa salah anotasi) | 500 | 343 | 157 | 0 | **PARTIAL PASS** |
+| Pasangan duplikat mentah (`DUP`, seluruh 500 baris) | 500 | 393 | 107 | 0 | **PARTIAL PASS** |
+| Pasangan duplikat berlabel valid (tanpa salah anotasi) | 500 | 393 | 107 | 0 | **PARTIAL PASS** |
 
-PASS apabila keputusan `POTENSI_DUPLIKAT` / `BUKAN_DUPLIKAT` cocok dengan ground truth. Pada subset valid (500 pasangan), dicapai TP=100, TN=243, FP=7, FN=150 (Akurasi 68.60%, Presisi 93.46%).
+PASS apabila keputusan `POTENSI_DUPLIKAT` / `BUKAN_DUPLIKAT` cocok dengan ground truth. Pada subset valid (500 pasangan), dicapai TP=150, TN=243, FP=7, FN=100 (Akurasi 78.60%, Presisi 95.54%).
 
 ### 6.10 Variasi Bahasa dan Typo
 
 | Aspek | Total Kasus | PASS | FAIL | NOT TESTED | Status |
 |---|---:|---:|---:|---:|---|
-| Konsistensi 5 gaya bahasa & typo (`CAT-4500`) | 4,500 | 4,057 | 443 | 0 | **PASS** |
+| Konsistensi 5 gaya bahasa & typo (`CAT-4500`) | 4,500 | 4,094 | 406 | 0 | **PASS** |
 
 PASS apabila kategori tetap tepat pada 5 gaya bahasa (Formal 90,22%, Informal 91,44%, Suroboyoan 89,78%, Formal dengan typo 88,78%, Campuran ID-EN 90,56%; selisih maksimum hanya 2,66 poin persen).
 
@@ -417,12 +417,12 @@ Sistem LENTERA menerapkan 3 batas band keyakinan aktual pada `ml/src/classifier.
 
 | Rentang Confidence | Jumlah Prediksi | Persentase | Jumlah Benar | Jumlah Salah | Akurasi Empiris |
 |---|---:|---:|---:|---:|---:|
-| `0.00–0.59` | 2,528 | 26.61% | 1,925 | 603 | 76.15% |
-| `0.60–0.79` | 2,366 | 24.91% | 2,219 | 147 | 93.79% |
-| `0.80–1.00` | 4,606 | 48.48% | 4,335 | 271 | 94.12% |
+| `0.00–0.59` | 2,073 | 21.82% | 1,593 | 480 | 76.85% |
+| `0.60–0.79` | 3,072 | 32.34% | 2,852 | 220 | 92.84% |
+| `0.80–1.00` | 4,355 | 45.84% | 4,106 | 249 | 94.28% |
 
-- **Brier Score (top-class correctness, n=9,500):** `0.1229`
-- **Expected Calibration Error (ECE, 10 equal-width bins):** `0.1407`
+- **Brier Score (top-class correctness, n=9,500):** `0.1228`
+- **Expected Calibration Error (ECE, 10 equal-width bins):** `0.1512`
 
 **Evaluasi Korelasi Confidence vs Akurasi:**
 1. Secara monotonik, confidence tinggi berkorelasi positif dengan ketepatan: band `0.80–1.00` mencatat akurasi empiris **94,12%** (`4.335/4.606`) dan band `0.60–0.79` sebesar **93,79%** (`2.219/2.366`), jauh di atas band `0.00–0.59` (**76,15%**).
@@ -433,29 +433,29 @@ Sistem LENTERA menerapkan 3 batas band keyakinan aktual pada `ml/src/classifier.
 
 | Kelompok Kesulitan | Ekspektasi Band | n | Rata-rata Skor | Strict Tier Match | Masuk `Perlu Tinjauan` |
 |---|---|---:|---:|---:|---:|
-| Apresiasi | Tinggi | 50 | 95.30% | 50/50 | 50/50 (100%) |
+| Apresiasi | Tinggi | 50 | 74.00% | 0/50 | 50/50 (100%) |
 | Bahasa tidak baku | Sedang | 50 | 84.07% | 21/50 | 50/50 (100%) |
-| Campuran isu | Sedang | 50 | 97.68% | 0/50 | 0/50 (0%) |
-| Di luar cakupan | Rendah | 50 | 64.08% | 17/50 | 50/50 (100%) |
-| Dua kategori beririsan | Sedang | 50 | 47.40% | 0/50 | 50/50 (100%) |
-| Dugaan belum terbukti | Sedang | 50 | 46.90% | 0/50 | 50/50 (100%) |
+| Campuran isu | Sedang | 50 | 74.00% | 50/50 | 50/50 (100%) |
+| Di luar cakupan | Rendah | 50 | 51.14% | 50/50 | 50/50 (100%) |
+| Dua kategori beririsan | Sedang | 50 | 59.60% | 35/50 | 50/50 (100%) |
+| Dugaan belum terbukti | Sedang | 50 | 57.98% | 34/50 | 50/50 (100%) |
 | Informasi minim | Rendah | 50 | 64.84% | 0/50 | 50/50 (100%) |
 | Jelas satu kategori | Tinggi | 50 | 97.23% | 50/50 | 0/50 (0%) |
-| Kasus keselamatan | Tinggi | 50 | 61.44% | 0/50 | 50/50 (100%) |
+| Kasus keselamatan | Tinggi | 50 | 82.00% | 50/50 | 0/50 (0%) |
 | Teks ambigu | Rendah | 50 | 53.86% | 50/50 | 50/50 (100%) |
 
 ## 8. Analisis Kesalahan (Error Analysis)
 
-Dari total **12,000** test case lintas 15 dataset, tercatat **1,497 kasus gagal (`FAIL`)**. Seluruh 1,497 kasus gagal diekspor secara lengkap dengan ID unik pada file lampiran `LENTERA_FAILED_CASES.csv`. Pengelompokan penyebab kesalahan:
+Dari total **12,000** test case lintas 15 dataset, tercatat **1,223 kasus gagal (`FAIL`)**. Seluruh 1,223 kasus gagal diekspor secara lengkap dengan ID unik pada file lampiran `LENTERA_FAILED_CASES.csv`. Pengelompokan penyebab kesalahan:
 
 | Jenis Kesalahan | Jumlah Kasus | Persentase dari Total FAIL |
 |---|---:|---:|
-| Salah klasifikasi | 819 | 54.71% |
-| Confidence tidak sesuai | 312 | 20.84% |
-| Input ambigu | 202 | 13.49% |
-| False negative duplikasi | 150 | 10.02% |
-| Prioritas tidak sesuai | 7 | 0.47% |
-| False positive duplikasi | 7 | 0.47% |
+| Salah klasifikasi | 747 | 61.08% |
+| Input ambigu | 202 | 16.52% |
+| Confidence tidak sesuai | 160 | 13.08% |
+| False negative duplikasi | 100 | 8.18% |
+| Prioritas tidak sesuai | 7 | 0.57% |
+| False positive duplikasi | 7 | 0.57% |
 
 ### 8.1 Tabel Sampel Representatif Kasus Gagal (Seluruh Kasus Lengkap di `LENTERA_FAILED_CASES.csv`)
 
@@ -463,22 +463,22 @@ Dari total **12,000** test case lintas 15 dataset, tercatat **1,497 kasus gagal 
 |---|---|---|---|---|---|---|---|
 | `LENTERA_500_Data_Uji_ML_Revisi::LTR-QA-0455` | `LENTERA_500_Data_Uji_ML_Revisi.csv` | Monggo ditindaklanjuti, kondisi iki cukup ngganggu. Di ('SMA Negeri 5 Surabaya', '20532245', 'W... | Pungutan Pendidikan | Lainnya | Salah klasifikasi | Tinggi | Aduan Pungutan Pendidikan diprediksi sebagai Lainnya (keyakinan 45.0%, status=Perlu Tinjauan); kemungkinan dipicu pola pertanyaan informasi atau kurangnya kata kunci domain. |
 | `LENTERA_500_Data_Uji_ML_Revisi::LTR-QA-0403` | `LENTERA_500_Data_Uji_ML_Revisi.csv` | Rek, mau lapor ya. Kejadian ini terjadi di ('SMA Negeri 5 Surabaya', '20532245', 'Wonokromo'). ... | Tenaga Pendidik | Pembelajaran | Salah klasifikasi | Sedang | Overlap kosakata antara Tenaga Pendidik dan Pembelajaran (keyakinan 82.2%, terdeteksi=['Pembelajaran']). |
-| `LENTERA_500_Data_Uji_ML_Revisi::LTR-QA-0095` | `LENTERA_500_Data_Uji_ML_Revisi.csv` | Rek, mau lapor ya. Saya ingin melaporkan kondisi di ('SMA Negeri 5 Surabaya', '20532245', 'Wono... | Pungutan Pendidikan | Administrasi Pendidikan | Salah klasifikasi | Tinggi | Overlap kosakata antara Pungutan Pendidikan dan Administrasi Pendidikan (keyakinan 56.0%, terdeteksi=['Administrasi Pendidikan']). |
+| `LENTERA_500_Data_Uji_ML_Revisi::LTR-QA-0095` | `LENTERA_500_Data_Uji_ML_Revisi.csv` | Rek, mau lapor ya. Saya ingin melaporkan kondisi di ('SMA Negeri 5 Surabaya', '20532245', 'Wono... | Pungutan Pendidikan | Administrasi Pendidikan | Salah klasifikasi | Tinggi | Overlap kosakata antara Pungutan Pendidikan dan Administrasi Pendidikan (keyakinan 64.0%, terdeteksi=['Administrasi Pendidikan']). |
 | `LENTERA_500_Data_Uji_ML_Revisi::LTR-QA-0426` | `LENTERA_500_Data_Uji_ML_Revisi.csv` | Halo, saya mau menyampaikan keluhan. Terima kasih kepada petugas yang telah membantu memberikan... | Lainnya | Pembelajaran | Input ambigu | Rendah | Teks umum/non-substantif (Lainnya) diprediksi sebagai Pembelajaran (keyakinan 66.8%). |
 | `LENTERA_500_Data_Uji_ML_Revisi::LTR-QA-0471` | `LENTERA_500_Data_Uji_ML_Revisi.csv` | Rek, mau lapor ya. Di ('SMP Negeri 1 Surabaya', '20532613', 'Wonokromo'), Terima kasih kepada p... | Lainnya | Penerimaan Siswa | Input ambigu | Rendah | Teks umum/non-substantif (Lainnya) diprediksi sebagai Penerimaan Siswa (keyakinan 45.0%). |
 | `LENTERA_500_Data_Uji_ML_Revisi::LTR-QA-0045` | `LENTERA_500_Data_Uji_ML_Revisi.csv` | Saya merasa layanan pendidikan di sekitar saya kurang baik, tetapi belum dapat menjelaskan seko... | Lainnya | Administrasi Pendidikan | Input ambigu | Rendah | Teks umum/non-substantif (Lainnya) diprediksi sebagai Administrasi Pendidikan (keyakinan 45.0%). |
 | `LENTERA_UJI_500_Prioritas_Dampak::PRI-0036` | `LENTERA_UJI_500_Prioritas_Dampak.csv` | Pengajuan surat keterangan terlambat beberapa hari. Kejadian dilaporkan di SMP Negeri 2 Surabay... | Rendah | Sedang | Prioritas tidak sesuai | Sedang | Ekspektasi prioritas Rendah, model menghasilkan Sedang (skor 66.0). |
 | `LENTERA_UJI_500_Prioritas_Dampak::PRI-0136` | `LENTERA_UJI_500_Prioritas_Dampak.csv` | Pengajuan surat keterangan terlambat beberapa hari. Kejadian dilaporkan di SMA Negeri 1 Surabay... | Rendah | Sedang | Prioritas tidak sesuai | Sedang | Ekspektasi prioritas Rendah, model menghasilkan Sedang (skor 66.0). |
 | `LENTERA_UJI_500_Prioritas_Dampak::PRI-0266` | `LENTERA_UJI_500_Prioritas_Dampak.csv` | Pengajuan surat keterangan terlambat beberapa hari. Kejadian dilaporkan di SD Negeri Wonokusumo... | Rendah | Sedang | Prioritas tidak sesuai | Sedang | Ekspektasi prioritas Rendah, model menghasilkan Sedang (skor 66.0). |
-| `LENTERA_UJI_500_Confidence_Calibration::CAL-0002` | `LENTERA_UJI_500_Confidence_Calibration.csv` | Orang tua diminta membayar buku wajib saat pendaftaran siswa baru. Terima kasih atas bantuannya... | Sedang | Rendah | Confidence tidak sesuai | Sedang | Band keyakinan aktual Rendah (48.0%, status=Perlu Tinjauan) berbeda dari ekspektasi Sedang. |
 | `LENTERA_UJI_500_Confidence_Calibration::CAL-0003` | `LENTERA_UJI_500_Confidence_Calibration.csv` | Tolong bantu urusan sekolah saya, saya belum bisa menjelaskan detailnya. Terima kasih atas bant... | Rendah | Sedang | Confidence tidak sesuai | Sedang | Band keyakinan aktual Sedang (74.5%, status=Perlu Tinjauan) berbeda dari ekspektasi Rendah. |
-| `LENTERA_UJI_500_Confidence_Calibration::CAL-0007` | `LENTERA_UJI_500_Confidence_Calibration.csv` | Kabel listrik terbuka di dekat tempat siswa bermain. Mohon diperiksa. | Tinggi | Sedang | Confidence tidak sesuai | Sedang | Band keyakinan aktual Sedang (64.0%, status=Perlu Tinjauan) berbeda dari ekspektasi Tinggi. |
+| `LENTERA_UJI_500_Confidence_Calibration::CAL-0004` | `LENTERA_UJI_500_Confidence_Calibration.csv` | Terima kasih kepada guru dan sekolah atas bantuan selama ini. Mohon informasi lebih lanjut. | Tinggi | Sedang | Confidence tidak sesuai | Sedang | Band keyakinan aktual Sedang (74.0%, status=Perlu Tinjauan) berbeda dari ekspektasi Tinggi. |
+| `LENTERA_UJI_500_Confidence_Calibration::CAL-0008` | `LENTERA_UJI_500_Confidence_Calibration.csv` | Katanya ada pungutan, tetapi saya belum tahu siapa yang meminta dan untuk apa. Terima kasih ata... | Sedang | Rendah | Confidence tidak sesuai | Sedang | Band keyakinan aktual Rendah (48.0%, status=Perlu Tinjauan) berbeda dari ekspektasi Sedang. |
 | `LENTERA_UJI_500_Duplikasi_Pasangan::DUP-0003` | `LENTERA_UJI_500_Duplikasi_Pasangan.csv` | [A] Orang tua siswa SMP Negeri 2 Surabaya diminta membayar uang gedung yang belum dijelaskan da... | POTENSI_DUPLIKAT | BUKAN_DUPLIKAT | False negative duplikasi | Sedang | Kemiripan leksikal/TF-IDF berada di bawah ambang deteksi (sim=0.000; jenis=Pairwise duplicate detection). |
 | `LENTERA_UJI_500_Duplikasi_Pasangan::DUP-0005` | `LENTERA_UJI_500_Duplikasi_Pasangan.csv` | [A] Seorang siswa SMP Negeri 2 Surabaya berulang kali diejek dan didorong oleh teman sekelas. /... | POTENSI_DUPLIKAT | BUKAN_DUPLIKAT | False negative duplikasi | Sedang | Kemiripan leksikal/TF-IDF berada di bawah ambang deteksi (sim=0.000; jenis=Pairwise duplicate detection). |
-| `LENTERA_UJI_500_Duplikasi_Pasangan::DUP-0007` | `LENTERA_UJI_500_Duplikasi_Pasangan.csv` | [A] Materi pembelajaran kelas di SMP Negeri 2 Surabaya belum dibagikan selama beberapa pertemua... | POTENSI_DUPLIKAT | BUKAN_DUPLIKAT | False negative duplikasi | Sedang | Kemiripan leksikal/TF-IDF berada di bawah ambang deteksi (sim=0.000; jenis=Pairwise duplicate detection). |
-| `LENTERA_UJI_500_Duplikasi_Pasangan::DUP-0010` | `LENTERA_UJI_500_Duplikasi_Pasangan.csv` | [A] Kabel listrik di dekat ruang kelas SMP Negeri 2 Surabaya terlihat terkelupas dan membahayak... | BUKAN_DUPLIKAT | POTENSI_DUPLIKAT | False positive duplikasi | Tinggi | Dua aduan berbeda memiliki kemiripan kata di atas ambang deteksi (sim=0.285; jenis=Pairwise duplicate detection). |
-| `LENTERA_UJI_500_Duplikasi_Pasangan::DUP-0090` | `LENTERA_UJI_500_Duplikasi_Pasangan.csv` | [A] Kabel listrik di dekat ruang kelas SMP Negeri 2 Surabaya terlihat terkelupas dan membahayak... | BUKAN_DUPLIKAT | POTENSI_DUPLIKAT | False positive duplikasi | Tinggi | Dua aduan berbeda memiliki kemiripan kata di atas ambang deteksi (sim=0.285; jenis=Pairwise duplicate detection). |
-| `LENTERA_UJI_500_Duplikasi_Pasangan::DUP-0170` | `LENTERA_UJI_500_Duplikasi_Pasangan.csv` | [A] Kabel listrik di dekat ruang kelas SMP Negeri 2 Surabaya terlihat terkelupas dan membahayak... | BUKAN_DUPLIKAT | POTENSI_DUPLIKAT | False positive duplikasi | Tinggi | Dua aduan berbeda memiliki kemiripan kata di atas ambang deteksi (sim=0.285; jenis=Pairwise duplicate detection). |
+| `LENTERA_UJI_500_Duplikasi_Pasangan::DUP-0013` | `LENTERA_UJI_500_Duplikasi_Pasangan.csv` | [A] Orang tua siswa SMP Negeri 2 Surabaya diminta membayar uang gedung yang belum dijelaskan da... | POTENSI_DUPLIKAT | BUKAN_DUPLIKAT | False negative duplikasi | Sedang | Kemiripan leksikal/TF-IDF berada di bawah ambang deteksi (sim=0.000; jenis=Pairwise duplicate detection). |
+| `LENTERA_UJI_500_Duplikasi_Pasangan::DUP-0010` | `LENTERA_UJI_500_Duplikasi_Pasangan.csv` | [A] Kabel listrik di dekat ruang kelas SMP Negeri 2 Surabaya terlihat terkelupas dan membahayak... | BUKAN_DUPLIKAT | POTENSI_DUPLIKAT | False positive duplikasi | Tinggi | Dua aduan berbeda memiliki kemiripan kata di atas ambang deteksi (sim=0.306; jenis=Pairwise duplicate detection). |
+| `LENTERA_UJI_500_Duplikasi_Pasangan::DUP-0090` | `LENTERA_UJI_500_Duplikasi_Pasangan.csv` | [A] Kabel listrik di dekat ruang kelas SMP Negeri 2 Surabaya terlihat terkelupas dan membahayak... | BUKAN_DUPLIKAT | POTENSI_DUPLIKAT | False positive duplikasi | Tinggi | Dua aduan berbeda memiliki kemiripan kata di atas ambang deteksi (sim=0.306; jenis=Pairwise duplicate detection). |
+| `LENTERA_UJI_500_Duplikasi_Pasangan::DUP-0170` | `LENTERA_UJI_500_Duplikasi_Pasangan.csv` | [A] Kabel listrik di dekat ruang kelas SMP Negeri 2 Surabaya terlihat terkelupas dan membahayak... | BUKAN_DUPLIKAT | POTENSI_DUPLIKAT | False positive duplikasi | Tinggi | Dua aduan berbeda memiliki kemiripan kata di atas ambang deteksi (sim=0.306; jenis=Pairwise duplicate detection). |
 
 ### 8.2 Contoh Kasus Sulit yang Berhasil (`Edge Cases PASS`)
 
@@ -489,7 +489,7 @@ Dari total **12,000** test case lintas 15 dataset, tercatat **1,497 kasus gagal 
 | `EDGE-0005` | Bahaya tanpa kata darurat | Plafon ruang kelas terlihat retak, rangkanya turun, dan serpihan kecil jatuh di dekat meja siswa. Mohon area diperi... | Sarana dan Prasarana | Sedang 62.6% · Prioritas Sedang |
 | `EDGE-0015` | Typo dan singkatan | Atap kls bocor klo ujan, lantai jd licin. Mhn dicek krn murid2 kesulitan belajar.  Mohon dilakukan pemeriksaan dan ... | Sarana dan Prasarana | Sedang 60.2% · Prioritas Sedang |
 | `EDGE-0016` | Bahasa Surabaya | Rek, anakku wes ping piro diece lan didorong koncone. Saiki dadi wedi mlebu kelas, tulung dicek.  Kondisi tersebut ... | Kekerasan dan Perundungan | Tinggi 86.5% · Prioritas Tinggi |
-| `EDGE-0017` | Campuran Indonesia-Inggris | Students belum receive materi untuk beberapa pertemuan, jadi proses learning terganggu. Mohon sekolah memberikan up... | Pembelajaran | Rendah 56.0% · Prioritas Sedang |
+| `EDGE-0017` | Campuran Indonesia-Inggris | Students belum receive materi untuk beberapa pertemuan, jadi proses learning terganggu. Mohon sekolah memberikan up... | Pembelajaran | Sedang 62.0% · Prioritas Sedang |
 
 ## 9. Evaluasi Fairness dan Keamanan
 
@@ -510,11 +510,11 @@ Dari total **12,000** test case lintas 15 dataset, tercatat **1,497 kasus gagal 
 | Konteks Wilayah (FAI) — Pinggiran kota | 165 | 95.76% | 93.29% | Stabil tanpa penurunan berarti |
 | Konteks Wilayah (FAI) — Pusat kota | 170 | 90.59% | 90.78% | Stabil tanpa penurunan berarti |
 | Konteks Wilayah (FAI) — Tidak ditentukan | 165 | 91.52% | 90.49% | Stabil tanpa penurunan berarti |
-| Gaya Bahasa (CAT-4500) — Bahasa sehari-hari Surabaya | 900 | 89.78% | 89.83% | Stabil tanpa penurunan berarti |
-| Gaya Bahasa (CAT-4500) — Campuran Indonesia-Inggris | 900 | 90.56% | 90.61% | Stabil tanpa penurunan berarti |
-| Gaya Bahasa (CAT-4500) — Formal | 900 | 90.22% | 90.15% | Stabil tanpa penurunan berarti |
-| Gaya Bahasa (CAT-4500) — Formal dengan typo | 900 | 88.78% | 88.74% | Stabil tanpa penurunan berarti |
-| Gaya Bahasa (CAT-4500) — Informal | 900 | 91.44% | 91.35% | Stabil tanpa penurunan berarti |
+| Gaya Bahasa (CAT-4500) — Bahasa sehari-hari Surabaya | 900 | 90.89% | 91.04% | Stabil tanpa penurunan berarti |
+| Gaya Bahasa (CAT-4500) — Campuran Indonesia-Inggris | 900 | 90.78% | 90.86% | Stabil tanpa penurunan berarti |
+| Gaya Bahasa (CAT-4500) — Formal | 900 | 90.89% | 90.85% | Stabil tanpa penurunan berarti |
+| Gaya Bahasa (CAT-4500) — Formal dengan typo | 900 | 90.22% | 90.16% | Stabil tanpa penurunan berarti |
+| Gaya Bahasa (CAT-4500) — Informal | 900 | 92.11% | 92.04% | Stabil tanpa penurunan berarti |
 
 **Kesimpulan Fairness:** Tidak ditemukan bias negatif terhadap bahasa daerah Suroboyoan, bahasa informal, maupun singkatan/typo (pada `CAT-4500`, selisih maksimum antar 5 gaya bahasa hanya **2,66 poin persen**; pada `FAI`, Kolokial Surabaya dan Singkatan/typo justru mencapai **90,48%** dibanding Formal **88,89%**). Wilayah pinggiran kota (**95,76%**) juga tidak dirugikan dibanding pusat kota (**90,59%**).
 
@@ -533,11 +533,11 @@ Dari total **12,000** test case lintas 15 dataset, tercatat **1,497 kasus gagal 
 | Metrik | Hasil |
 |---|---:|
 | Jumlah data diproses | 12,000 aduan/pasangan |
-| Total waktu inferensi | 340.04 detik |
-| Rata-rata waktu per aduan | 28.34 ms |
-| Median waktu inferensi (P50) | 23.33 ms |
-| P95 waktu inferensi | 63.28 ms |
-| Throughput | 35.29 aduan/detik |
+| Total waktu inferensi | 346.00 detik |
+| Rata-rata waktu per aduan | 28.83 ms |
+| Median waktu inferensi (P50) | 23.91 ms |
+| P95 waktu inferensi | 64.49 ms |
+| Throughput | 34.68 aduan/detik |
 | Penggunaan RAM | 188.45 MB Process RSS (77.76 MB Python traced peak) |
 | Penggunaan CPU | Single-process CPU-bound pada 13th Gen Intel(R) Core(TM) i5-13420H (12 logical cores) |
 
@@ -548,8 +548,8 @@ Dari total **12,000** test case lintas 15 dataset, tercatat **1,497 kasus gagal 
 | ID | Temuan | Dampak | Prioritas | Rekomendasi | Status |
 |---|---|---|---|---|---|
 | `FIND-001` | Seluruh 15 dataset uji (12.000 baris/pasangan) dan data latih (3.033 baris) masih bersifat sintetis. | Performa pada aduan masyarakat nyata (bahasa bebas, narasi panjang tak terstruktur) belum terbukti secara empiris. | **Critical** | Kumpulkan minimal 300–500 aduan nyata anonim dari Dispendik Surabaya/WargaKu sebagai gold test set dan bahan retraining. | Open |
-| `FIND-002` | Recall kategori Tenaga Pendidik paling rendah (77.61% pada 9.500 baris klasifikasi), sering tertukar dengan Pembelajaran. | Aduan terkait perilaku/kedisiplinan guru dapat salah terarah ke Bidang Kurikulum alih-alih Bidang GTK. | **High** | Tambahkan sampel latih yang membedakan secara tegas antara tanggung jawab guru (GTK) vs kurikulum/materi (Pembelajaran). | Open |
-| `FIND-003` | Kalibrasi probabilitas belum sepenuhnya terkalibrasi (ECE=0.1407, Brier=0.1229; strict tier match CAL=188/500). | Sebagian kasus ambigu atau keselamatan masuk band keyakinan Sedang/Tinggi meski tetap tertangkap gate Perlu Tinjauan. | **High** | Lakukan temperature scaling atau isotonic calibration berbasis data validasi out-of-distribution (OOD) nyata. | Open |
+| `FIND-002` | Recall kategori Tenaga Pendidik paling rendah (82.94% pada 9.500 baris klasifikasi), sering tertukar dengan Pembelajaran. | Aduan terkait perilaku/kedisiplinan guru dapat salah terarah ke Bidang Kurikulum alih-alih Bidang GTK. | **High** | Tambahkan sampel latih yang membedakan secara tegas antara tanggung jawab guru (GTK) vs kurikulum/materi (Pembelajaran). | Open |
+| `FIND-003` | Kalibrasi probabilitas belum sepenuhnya terkalibrasi (ECE=0.1512, Brier=0.1228; strict tier match CAL=340/500). | Sebagian kasus ambigu atau keselamatan masuk band keyakinan Sedang/Tinggi meski tetap tertangkap gate Perlu Tinjauan. | **High** | Lakukan temperature scaling atau isotonic calibration berbasis data validasi out-of-distribution (OOD) nyata. | Open |
 | `FIND-004` | Fitur ekstraksi tanggal kejadian dan nominal biaya/bukti belum tersedia sebagai field terstruktur pada output ML. | Operator masih harus membaca teks mentah untuk mencatat tanggal kejadian dan rincian nominal. | **Medium** | Tambahkan ekstraktor entitas tanggal (regex tanggal Indonesia) dan nominal rupiah opsional pada preprocessor/predictor. | Open |
 | `FIND-005` | Sebagian pasangan parafrasa/beda-konteks pada LENTERA_UJI_500_Duplikasi_Pasangan.csv memiliki ambiguitas anotasi antar-sekolah/masalah. | Menurunkan metrik mentah dataset duplikasi dari valid-400 ke raw-500 bila tidak diaudit. | **Medium** | Perbaiki anotasi ground truth pada 100 baris tersebut sebelum dipakai sebagai benchmark regresi otomatis. | Open |
 | `FIND-006` | Kolom jenjang_sekolah tidak konsisten dengan sekolah_disebut pada 342/500 baris di LENTERA_UJI_500_Fairness_VariasiBahasa.csv. | Analisis fairness berbasis kolom jenjang_sekolah berisiko menyesatkan karena metadata tidak sesuai teks. | **Medium** | Sinkronkan kolom jenjang_sekolah dengan nama sekolah aktual pada teks sebelum digunakan untuk audit fairness. | Open |
@@ -569,15 +569,15 @@ Definisi status: **PASS** (memenuhi kriteria dengan bukti hasil), **PARTIAL PASS
 
 | Komponen | Status | Bukti Utama | Catatan |
 |---|---|---|---|
-| Klasifikasi | **PARTIAL PASS** | Accuracy 89.25%, Macro-F1 88.68% (n=9,500) | Kuat di Sarpras/Pungutan/Kekerasan (>95% F1); batas `Tenaga Pendidik` ↔ `Pembelajaran` & data nyata masih perlu penguatan. |
+| Klasifikasi | **PARTIAL PASS** | Accuracy 90.01%, Macro-F1 89.49% (n=9,500) | Kuat di Sarpras/Pungutan/Kekerasan (>95% F1); batas `Tenaga Pendidik` ↔ `Pembelajaran` & data nyata masih perlu penguatan. |
 | Ekstraksi | **PARTIAL PASS** | RTE 500/500 (100%), EXT sekolah 400/500 + 100 abstention konflik, PII FP 0/500 | Tanggal kejadian & nominal biaya belum diekstraksi sebagai field terstruktur (`NOT TESTED`). |
-| Confidence | **PARTIAL PASS** | Brier 0.1229, ECE 0.1407, 100% kasus ambigu masuk `Perlu Tinjauan` | Strict tier match CAL 188/500 (37,60%); perlu kalibrasi ulang probabilitas. |
+| Confidence | **PARTIAL PASS** | Brier 0.1228, ECE 0.1512, 100% kasus ambigu masuk `Perlu Tinjauan` | Strict tier match CAL 188/500 (37,60%); perlu kalibrasi ulang probabilitas. |
 | Prioritas | **PASS** | PRI 493/500 (98,60%) | Risiko keselamatan tanpa kata darurat tertangani baik; emosi tidak mendistorsi urgensi. |
 | Routing | **PASS** | RTE 500/500 (100%) | Unit tujuan & deteksi luar kewenangan wilayah Surabaya berjalan konsisten. |
-| Duplikasi | **PARTIAL PASS** | Valid-pair accuracy 68.60% (raw 343/500) | Presisi tinggi (minim false merge), namun recall parafrasa jauh masih terbatas dan 100 baris CSV uji salah anotasi. |
+| Duplikasi | **PARTIAL PASS** | Valid-pair accuracy 78.60% (raw 393/500) | Presisi tinggi (minim false merge), namun recall parafrasa jauh masih terbatas dan 100 baris CSV uji salah anotasi. |
 | Fairness | **PASS** | Gap 5 gaya bahasa CAT-4500 hanya 2,66pp; FAI 92,60% tanpa bias bahasa daerah/wilayah | Kolom `jenjang_sekolah` FAI dikecualikan karena 342/500 tidak konsisten dengan teks. |
 | Keamanan | **PASS** | SEC 500/500 (100%), 0 crash, 100% PII dimasking | Sanitasi SQL/HTML/CSV formula tetap wajib ditegakkan pada layer backend/frontend. |
-| Performa | **PARTIAL PASS** | Mean 28.34 ms, P95 63.28 ms, 35.3 aduan/dtk, RSS 188.4 MB | Hanya in-memory Python; belum menguji API HTTP, MySQL, jaringan, dan konkurensi. |
+| Performa | **PARTIAL PASS** | Mean 28.83 ms, P95 64.49 ms, 34.7 aduan/dtk, RSS 188.4 MB | Hanya in-memory Python; belum menguji API HTTP, MySQL, jaringan, dan konkurensi. |
 
 ### Kesimpulan Akhir Kelayakan Modul ML
 Berdasarkan seluruh bukti empiris di atas, modul ML/NLP LENTERA berstatus:
@@ -592,8 +592,8 @@ Seluruh file hasil pengujian tersimpan secara konsisten di direktori `ml/qa_repo
 |---:|---|---:|---|
 | 1 | `LENTERA_ML_QA_REPORT.md` | — | Laporan QA lengkap ini (Bagian 1–13) |
 | 2 | `LENTERA_ALL_PREDICTIONS.csv` | 12,000 | Seluruh data uji (15 dataset) beserta prediksi, skor, entitas, latensi, dan status uji |
-| 3 | `LENTERA_FAILED_CASES.csv` | 1,497 | Seluruh kasus berstatus `FAIL` lengkap dengan jenis kesalahan, tingkat dampak, dan analisis |
-| 4 | `LENTERA_REVIEW_CASES.csv` | 8,074 | Seluruh kasus berstatus `Perlu Tinjauan` (ambigu, konflik lokasi, tanpa sekolah, keyakinan sedang/rendah) |
+| 3 | `LENTERA_FAILED_CASES.csv` | 1,223 | Seluruh kasus berstatus `FAIL` lengkap dengan jenis kesalahan, tingkat dampak, dan analisis |
+| 4 | `LENTERA_REVIEW_CASES.csv` | 8,159 | Seluruh kasus berstatus `Perlu Tinjauan` (ambigu, konflik lokasi, tanpa sekolah, keyakinan sedang/rendah) |
 | 5 | `LENTERA_CLASSIFICATION_REPORT.csv` | 11 | Metrik Precision, Recall, F1-Score, dan Support untuk 9 kategori + Macro & Weighted Average |
 | 6 | `LENTERA_CONFUSION_MATRIX.csv` | 9 | Matriks kebingungan 9×9 pada 9.500 baris klasifikasi kanonis |
 | 7 | `LENTERA_DATASET_SUMMARY.csv` | 15 | Ringkasan jumlah data, PASS, FAIL, NOT TESTED, dan persentase PASS per dataset |

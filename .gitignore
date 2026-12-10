@@ -27,7 +27,8 @@ frontend/dist/
 .vite/
 *.local
 
-# Log dan file sistem operasi
+# Log, media demo lokal, dan file sistem operasi
+demo-video/
 *.log
 npm-debug.log*
 .DS_Store

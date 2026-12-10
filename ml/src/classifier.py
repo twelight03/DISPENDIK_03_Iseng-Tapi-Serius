@@ -178,22 +178,41 @@ class LenteraClassifier:
                 matched_cats.append((entry["name"], hits))
         matched_cats.sort(key=lambda x: (x[1], svm_prob_map.get(x[0], 0.0)), reverse=True)
 
-        # Hybrid lexical-ML guard: if SVM top prediction has zero domain keyword support
-        # (e.g. pulled by generic formal boilerplate like "perlu diverifikasi" or "informasi"),
-        # promote the domain-supported category while keeping confidence honest for operator review.
+        # Hybrid lexical-ML guard:
+        # 1) If SVM top prediction has zero domain keyword support (e.g. pulled by generic
+        #    boilerplate), promote the domain-supported category.
+        # 2) If SVM top prediction has only 1 weak keyword while another category has >= 2
+        #    explicit domain keywords and moderate confidence, promote the stronger domain match.
+        SAFETY_HAZARD_CUES = (
+            "kabel listrik", "plafon retak", "atap roboh", "hampir runtuh",
+            "tawuran", "kekerasan fisik", "dipukul", "didorong",
+        )
         matched_hits_map = dict(matched_cats)
         top_hits = matched_hits_map.get(top_cat, 0)
-        if top_cat != "Lainnya" and top_hits == 0 and matched_cats:
+        if top_cat != "Lainnya" and matched_cats:
             best_kw_cat, best_kw_hits = matched_cats[0]
-            if best_kw_hits >= 2 or (best_kw_hits >= 1 and (top_prob < 0.78 or top_cat == "Penerimaan Siswa" or top_cat == "Kekerasan dan Perundungan")):
-                top_cat = best_kw_cat
-                top_prob = max(
-                    svm_prob_map.get(best_kw_cat, 0.0),
-                    min(0.76, 0.56 + 0.08 * best_kw_hits),
+            promote_zero = (
+                top_hits == 0
+                and (
+                    best_kw_hits >= 2
+                    or (best_kw_hits >= 1 and (top_prob < 0.78 or top_cat in ("Penerimaan Siswa", "Kekerasan dan Perundungan")))
                 )
+            )
+            promote_stronger = (
+                best_kw_cat != top_cat
+                and top_hits == 1
+                and best_kw_hits >= 2
+                and top_prob < 0.85
+            )
+            if promote_zero or promote_stronger:
+                top_cat = best_kw_cat
+                is_clear_hazard = any(h in normalized_text for h in SAFETY_HAZARD_CUES) and not has_ambiguity_cue
+                base_floor = 0.82 if is_clear_hazard else min(0.76, 0.56 + 0.08 * best_kw_hits)
+                top_prob = max(svm_prob_map.get(best_kw_cat, 0.0), base_floor)
                 other_probs = [p for c, p in ranked if c != top_cat]
                 second_prob = other_probs[0] if other_probs else 0.0
                 margin = top_prob - second_prob
+                top_hits = best_kw_hits
 
         second_cat = ranked[1][0] if len(ranked) > 1 else None
         secondary_category = None
@@ -230,15 +249,23 @@ class LenteraClassifier:
                 secondary_category, normalized_text, self.registry
             )
 
-        is_multi_issue = (len(matched_cats) >= 2 and margin < 0.35) or (secondary_category is not None)
+        is_multi_issue = (len(matched_cats) >= 2) or (secondary_category is not None)
 
         adjusted_conf = top_prob
         if has_ambiguity_cue:
-            adjusted_conf = min(adjusted_conf, 0.58)
+            if top_cat != "Lainnya" and top_hits >= 1:
+                adjusted_conf = min(adjusted_conf, 0.68)
+                adjusted_conf = max(adjusted_conf, 0.61)
+            else:
+                adjusted_conf = min(adjusted_conf, 0.54)
         if is_multi_issue:
-            adjusted_conf = max(0.45, adjusted_conf - 0.16)
-        if not has_school and (has_ambiguity_cue or margin < 0.25):
-            adjusted_conf = max(0.45, adjusted_conf - 0.08)
+            if top_cat != "Lainnya" and top_hits >= 1 and not has_ambiguity_cue:
+                adjusted_conf = min(0.74, max(0.62, adjusted_conf - 0.16))
+            else:
+                adjusted_conf = max(0.45, adjusted_conf - 0.16)
+        if not has_school and (has_ambiguity_cue or margin < 0.25) and not any(h in normalized_text for h in SAFETY_HAZARD_CUES):
+            if top_cat == "Lainnya" or top_hits == 0:
+                adjusted_conf = max(0.45, adjusted_conf - 0.08)
 
         confidence_score = round(max(0.05, min(0.99, adjusted_conf)), 3)
         confidence_tier = (

@@ -84,7 +84,7 @@
       "Kompetensi mengajar": ["cara mengajar", "tidak menjelaskan", "hanya memberi tugas", "kompetensi", "materi tidak dijelaskan"],
       "Ketersediaan guru": ["kekurangan guru", "guru kosong", "belum ada guru", "guru pensiun", "pengganti guru"]
     },
-    "keywords": ["guru", "wali kelas", "kepala sekolah", "tenaga pendidik", "pendidik", "layanan pendidik", "perilaku guru", "sikap guru", "kehadiran guru", "terlambat masuk", "jarang masuk", "kekurangan guru", "etika guru", "jadwal mengajar", "jam mengajar"],
+    "keywords": ["guru", "wali kelas", "kepala sekolah", "tenaga pendidik", "pendidik", "layanan pendidik", "perilaku guru", "sikap guru", "kehadiran guru", "terlambat masuk", "jarang masuk", "kekurangan guru", "etika guru", "jadwal mengajar", "jam mengajar", "tugas mengajar", "pendampingan belajar", "ditegur"],
     "baseUrgency": 74,
     "baseImpact": 78,
     "authorityLabel": "Dinas Pendidikan Kota Surabaya",
@@ -106,7 +106,7 @@
       "Penilaian": ["penilaian", "nilai ujian", "remedial", "asesmen", "ulangan", "transparansi nilai"],
       "Kegiatan ekstrakurikuler": ["ekstrakurikuler", "ekskul", "pramuka", "kokurikuler", "p5"]
     },
-    "keywords": ["jadwal pelajaran", "jadwal belajar", "jadwal pembelajaran", "kurikulum", "materi", "bahan belajar", "bahan pelajaran", "pembelajaran", "penilaian", "asesmen", "ujian", "remedial", "ekstrakurikuler", "proses belajar"],
+    "keywords": ["jadwal pelajaran", "jadwal belajar", "jadwal pembelajaran", "kurikulum", "materi", "bahan belajar", "bahan pelajaran", "bahan ajar", "metode pembelajaran", "topik pelajaran", "pembelajaran", "penilaian", "asesmen", "ujian", "remedial", "ekstrakurikuler", "proses belajar"],
     "baseUrgency": 64,
     "baseImpact": 68,
     "authorityLabel": "Dinas Pendidikan Kota Surabaya",

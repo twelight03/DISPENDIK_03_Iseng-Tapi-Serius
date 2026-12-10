@@ -1,7 +1,7 @@
 {
   "meta": {
-    "run_started": "2026-12-11T04:30:03+07:00",
-    "run_finished": "2026-12-11T04:35:44+07:00",
+    "run_started": "2026-12-11T04:51:19+07:00",
+    "run_finished": "2026-12-11T04:57:07+07:00",
     "python_version": "3.11.9",
     "os": "Windows 10 (10.0.26300)",
     "machine": "AMD64",
@@ -18,46 +18,46 @@
   },
   "overall": {
     "total_cases": 12000,
-    "passed": 10503,
-    "failed": 1497,
-    "review_cases": 8074,
+    "passed": 10777,
+    "failed": 1223,
+    "review_cases": 8159,
     "not_tested": 0,
     "cls_n": 9500,
-    "cls_accuracy": 89.25,
-    "cls_macro_p": 88.7,
-    "cls_macro_r": 88.76,
-    "cls_macro_f1": 88.68,
-    "cls_weighted_f1": 89.24
+    "cls_accuracy": 90.01,
+    "cls_macro_p": 89.47,
+    "cls_macro_r": 89.58,
+    "cls_macro_f1": 89.49,
+    "cls_weighted_f1": 90.01
   },
   "datasets": [
     {
       "No": 1,
       "Dataset": "LENTERA_500_Data_Uji_ML_Revisi.csv",
       "Jumlah_Data": 500,
-      "PASS": 457,
-      "FAIL": 43,
+      "PASS": 464,
+      "FAIL": 36,
       "NOT_TESTED": 0,
-      "Persentase_PASS": 91.4,
+      "Persentase_PASS": 92.8,
       "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
     },
     {
       "No": 2,
       "Dataset": "dataset_uji_lentera_500_aduan_panjang_nama_sekolah_dan_tanpa_sekolah.csv",
       "Jumlah_Data": 500,
-      "PASS": 463,
-      "FAIL": 37,
+      "PASS": 473,
+      "FAIL": 27,
       "NOT_TESTED": 0,
-      "Persentase_PASS": 92.6,
+      "Persentase_PASS": 94.6,
       "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
     },
     {
       "No": 3,
       "Dataset": "dataset_uji_lentera_1000.csv",
       "Jumlah_Data": 1000,
-      "PASS": 851,
-      "FAIL": 149,
+      "PASS": 854,
+      "FAIL": 146,
       "NOT_TESTED": 0,
-      "Persentase_PASS": 85.1,
+      "Persentase_PASS": 85.4,
       "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
     },
     {
@@ -74,10 +74,10 @@
       "No": 5,
       "Dataset": "LENTERA_UJI_500_Klasifikasi.csv",
       "Jumlah_Data": 500,
-      "PASS": 421,
-      "FAIL": 79,
+      "PASS": 436,
+      "FAIL": 64,
       "NOT_TESTED": 0,
-      "Persentase_PASS": 84.2,
+      "Persentase_PASS": 87.2,
       "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
     },
     {
@@ -104,10 +104,10 @@
       "No": 8,
       "Dataset": "LENTERA_UJI_500_Duplikasi_Pasangan.csv",
       "Jumlah_Data": 500,
-      "PASS": 343,
-      "FAIL": 157,
+      "PASS": 393,
+      "FAIL": 107,
       "NOT_TESTED": 0,
-      "Persentase_PASS": 68.6,
+      "Persentase_PASS": 78.6,
       "Tipe_Evaluasi": "Deteksi Duplikasi (Pasangan)"
     },
     {
@@ -124,10 +124,10 @@
       "No": 10,
       "Dataset": "LENTERA_UJI_4500_Khusus_9_Kategori.csv",
       "Jumlah_Data": 4500,
-      "PASS": 4057,
-      "FAIL": 443,
+      "PASS": 4094,
+      "FAIL": 406,
       "NOT_TESTED": 0,
-      "Persentase_PASS": 90.16,
+      "Persentase_PASS": 90.98,
       "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
     },
     {
@@ -174,10 +174,10 @@
       "No": 15,
       "Dataset": "LENTERA_UJI_500_Confidence_Calibration.csv",
       "Jumlah_Data": 500,
-      "PASS": 188,
-      "FAIL": 312,
+      "PASS": 340,
+      "FAIL": 160,
       "NOT_TESTED": 0,
-      "Persentase_PASS": 37.6,
+      "Persentase_PASS": 68.0,
       "Tipe_Evaluasi": "Confidence & Calibration (Strict Tier)"
     }
   ],
@@ -191,72 +191,72 @@
     },
     {
       "Kategori": "Bantuan Pendidikan",
-      "Precision": "0.8777",
+      "Precision": "0.8846",
       "Recall": "0.9750",
-      "F1_Score": "0.9238",
+      "F1_Score": "0.9276",
       "Support": 920
     },
     {
       "Kategori": "Kekerasan dan Perundungan",
-      "Precision": "0.9609",
+      "Precision": "0.9645",
       "Recall": "0.9441",
-      "F1_Score": "0.9524",
+      "F1_Score": "0.9542",
       "Support": 1092
     },
     {
       "Kategori": "Lainnya",
-      "Precision": "0.8033",
+      "Precision": "0.8060",
       "Recall": "0.7826",
-      "F1_Score": "0.7928",
+      "F1_Score": "0.7941",
       "Support": 929
     },
     {
       "Kategori": "Pembelajaran",
-      "Precision": "0.8191",
-      "Recall": "0.8652",
-      "F1_Score": "0.8415",
+      "Precision": "0.8508",
+      "Recall": "0.8790",
+      "F1_Score": "0.8647",
       "Support": 1083
     },
     {
       "Kategori": "Penerimaan Siswa",
-      "Precision": "0.8614",
-      "Recall": "0.8392",
-      "F1_Score": "0.8502",
+      "Precision": "0.8623",
+      "Recall": "0.8457",
+      "F1_Score": "0.8539",
       "Support": 933
     },
     {
       "Kategori": "Pungutan Pendidikan",
       "Precision": "0.9615",
-      "Recall": "0.9450",
-      "F1_Score": "0.9532",
+      "Recall": "0.9459",
+      "F1_Score": "0.9536",
       "Support": 1109
     },
     {
       "Kategori": "Sarana dan Prasarana",
-      "Precision": "0.9663",
+      "Precision": "0.9727",
       "Recall": "0.9509",
-      "F1_Score": "0.9585",
+      "F1_Score": "0.9617",
       "Support": 1386
     },
     {
       "Kategori": "Tenaga Pendidik",
-      "Precision": "0.8062",
-      "Recall": "0.7761",
-      "F1_Score": "0.7909",
+      "Precision": "0.8233",
+      "Recall": "0.8294",
+      "F1_Score": "0.8263",
       "Support": 938
     },
     {
       "Kategori": "Macro Average",
-      "Precision": "0.8870",
-      "Recall": "0.8876",
-      "F1_Score": "0.8868",
+      "Precision": "0.8947",
+      "Recall": "0.8958",
+      "F1_Score": "0.8949",
       "Support": 9500
     },
     {
       "Kategori": "Weighted Average",
-      "Precision": "0.8931",
-      "Recall": "0.8925",
-      "F1_Score": "0.8924",
+      "Precision": "0.9007",
+      "Recall": "0.9001",
+      "F1_Score": "0.9001",
       "Support": 9500
     }
   ],
@@ -319,22 +319,22 @@
       ],
       [
         0,
-        3,
+        2,
         0,
-        4,
-        937,
+        1,
+        952,
         0,
         0,
-        3,
-        136
+        0,
+        128
       ],
       [
         31,
-        16,
+        10,
         8,
         48,
         16,
-        783,
+        789,
         31,
         0,
         0
@@ -346,8 +346,8 @@
         12,
         3,
         0,
-        1048,
-        26,
+        1049,
+        25,
         0
       ],
       [
@@ -363,27 +363,27 @@
       ],
       [
         0,
-        2,
-        4,
+        1,
+        0,
         54,
-        145,
+        105,
         0,
         0,
-        5,
-        728
+        0,
+        778
       ]
     ]
   },
   "top_confusions": [
     {
-      "true": "Tenaga Pendidik",
-      "pred": "Pembelajaran",
-      "count": 145
-    },
-    {
       "true": "Pembelajaran",
       "pred": "Tenaga Pendidik",
-      "count": 136
+      "count": 128
+    },
+    {
+      "true": "Tenaga Pendidik",
+      "pred": "Pembelajaran",
+      "count": 105
     },
     {
       "true": "Lainnya",
@@ -438,43 +438,43 @@
   ],
   "calibration": {
     "n": 9500,
-    "brier_score": 0.1229,
-    "ece": 0.1407,
+    "brier_score": 0.1228,
+    "ece": 0.1512,
     "bands": [
       {
         "band": "0.00–0.59",
-        "count": 2528,
-        "pct": 26.61,
-        "correct": 1925,
-        "wrong": 603,
-        "acc": 76.15
+        "count": 2073,
+        "pct": 21.82,
+        "correct": 1593,
+        "wrong": 480,
+        "acc": 76.85
       },
       {
         "band": "0.60–0.79",
-        "count": 2366,
-        "pct": 24.91,
-        "correct": 2219,
-        "wrong": 147,
-        "acc": 93.79
+        "count": 3072,
+        "pct": 32.34,
+        "correct": 2852,
+        "wrong": 220,
+        "acc": 92.84
       },
       {
         "band": "0.80–1.00",
-        "count": 4606,
-        "pct": 48.48,
-        "correct": 4335,
-        "wrong": 271,
-        "acc": 94.12
+        "count": 4355,
+        "pct": 45.84,
+        "correct": 4106,
+        "wrong": 249,
+        "acc": 94.28
       }
     ],
     "cal_suite_groups": {
       "Apresiasi": {
         "n": 50,
         "exp": "Tinggi",
-        "tier_match": 50,
+        "tier_match": 0,
         "review": 50,
-        "mean_score": 95.3,
+        "mean_score": 74.0,
         "tiers": {
-          "Tinggi": 50
+          "Sedang": 50
         }
       },
       "Bahasa tidak baku": {
@@ -491,43 +491,43 @@
       "Campuran isu": {
         "n": 50,
         "exp": "Sedang",
-        "tier_match": 0,
-        "review": 0,
-        "mean_score": 97.68,
+        "tier_match": 50,
+        "review": 50,
+        "mean_score": 74.0,
         "tiers": {
-          "Tinggi": 50
+          "Sedang": 50
         }
       },
       "Di luar cakupan": {
         "n": 50,
         "exp": "Rendah",
-        "tier_match": 17,
+        "tier_match": 50,
         "review": 50,
-        "mean_score": 64.08,
+        "mean_score": 51.14,
         "tiers": {
-          "Rendah": 17,
-          "Tinggi": 15,
-          "Sedang": 18
+          "Rendah": 50
         }
       },
       "Dua kategori beririsan": {
         "n": 50,
         "exp": "Sedang",
-        "tier_match": 0,
+        "tier_match": 35,
         "review": 50,
-        "mean_score": 47.4,
+        "mean_score": 59.6,
         "tiers": {
-          "Rendah": 50
+          "Sedang": 35,
+          "Rendah": 15
         }
       },
       "Dugaan belum terbukti": {
         "n": 50,
         "exp": "Sedang",
-        "tier_match": 0,
+        "tier_match": 34,
         "review": 50,
-        "mean_score": 46.9,
+        "mean_score": 57.98,
         "tiers": {
-          "Rendah": 50
+          "Rendah": 16,
+          "Sedang": 34
         }
       },
       "Informasi minim": {
@@ -553,12 +553,11 @@
       "Kasus keselamatan": {
         "n": 50,
         "exp": "Tinggi",
-        "tier_match": 0,
-        "review": 50,
-        "mean_score": 61.44,
+        "tier_match": 50,
+        "review": 0,
+        "mean_score": 82.0,
         "tiers": {
-          "Sedang": 34,
-          "Rendah": 16
+          "Tinggi": 50
         }
       },
       "Teks ambigu": {
@@ -575,11 +574,11 @@
   },
   "performance": {
     "n": 12000,
-    "total_seconds": 340.04,
-    "mean_ms": 28.34,
-    "median_ms": 23.33,
-    "p95_ms": 63.28,
-    "throughput_per_sec": 35.29,
+    "total_seconds": 346.0,
+    "mean_ms": 28.83,
+    "median_ms": 23.91,
+    "p95_ms": 64.49,
+    "throughput_per_sec": 34.68,
     "rss_after_load_mb": 0.0,
     "rss_end_mb": 188.45,
     "py_peak_mb": 77.76
@@ -587,8 +586,8 @@
   "features": {
     "Klasifikasi kategori": {
       "total": 9500,
-      "pass": 8479,
-      "fail": 1021,
+      "pass": 8551,
+      "fail": 949,
       "not_tested": 0
     },
     "Deteksi multi-isu": {
@@ -599,8 +598,8 @@
     },
     "Variasi bahasa dan typo": {
       "total": 4500,
-      "pass": 4057,
-      "fail": 443,
+      "pass": 4094,
+      "fail": 406,
       "not_tested": 0
     },
     "Fairness": {
@@ -623,8 +622,8 @@
     },
     "Deteksi duplikasi": {
       "total": 500,
-      "pass": 343,
-      "fail": 157,
+      "pass": 393,
+      "fail": 107,
       "not_tested": 0
     },
     "Penentuan prioritas dan dampak": {
@@ -641,8 +640,8 @@
     },
     "Confidence dan calibration": {
       "total": 500,
-      "pass": 188,
-      "fail": 312,
+      "pass": 340,
+      "fail": 160,
       "not_tested": 0
     }
   },
@@ -657,15 +656,15 @@
   },
   "dup_details": {
     "raw_total": 500,
-    "raw_pass": 343,
-    "raw_fail": 157,
+    "raw_pass": 393,
+    "raw_fail": 107,
     "mislabeled_rows": 0,
     "valid_total": 500,
-    "valid_pass": 343,
-    "tp": 100,
+    "valid_pass": 393,
+    "tp": 150,
     "fp": 7,
     "tn": 243,
-    "fn": 150
+    "fn": 100
   },
   "rte_details": {
     "Administrasi siswa": {
@@ -840,36 +839,36 @@
         "axis": "Gaya Bahasa (CAT-4500)",
         "group": "Bahasa sehari-hari Surabaya",
         "n": 900,
-        "acc": 89.78,
-        "f1": 89.83
+        "acc": 90.89,
+        "f1": 91.04
       },
       {
         "axis": "Gaya Bahasa (CAT-4500)",
         "group": "Campuran Indonesia-Inggris",
         "n": 900,
-        "acc": 90.56,
-        "f1": 90.61
+        "acc": 90.78,
+        "f1": 90.86
       },
       {
         "axis": "Gaya Bahasa (CAT-4500)",
         "group": "Formal",
         "n": 900,
-        "acc": 90.22,
-        "f1": 90.15
+        "acc": 90.89,
+        "f1": 90.85
       },
       {
         "axis": "Gaya Bahasa (CAT-4500)",
         "group": "Formal dengan typo",
         "n": 900,
-        "acc": 88.78,
-        "f1": 88.74
+        "acc": 90.22,
+        "f1": 90.16
       },
       {
         "axis": "Gaya Bahasa (CAT-4500)",
         "group": "Informal",
         "n": 900,
-        "acc": 91.44,
-        "f1": 91.35
+        "acc": 92.11,
+        "f1": 92.04
       }
     ],
     "fai_jenjang_mismatch": 342,
@@ -986,11 +985,11 @@
     }
   },
   "error_type_dist": {
-    "Salah klasifikasi": 819,
+    "Salah klasifikasi": 747,
     "Input ambigu": 202,
     "Prioritas tidak sesuai": 7,
-    "Confidence tidak sesuai": 312,
-    "False negative duplikasi": 150,
+    "Confidence tidak sesuai": 160,
+    "False negative duplikasi": 100,
     "False positive duplikasi": 7
   },
   "hard_pass_examples": [
@@ -1051,7 +1050,7 @@
       "text": "Students belum receive materi untuk beberapa pertemuan, jadi proses learning terganggu. Mohon sekolah memberikan update.  Kondisi tersebut disampaikan untuk dit",
       "expected": "Pembelajaran",
       "predicted": "Pembelajaran",
-      "conf": "Rendah 56.0%",
+      "conf": "Sedang 62.0%",
       "priority": "Sedang"
     }
   ],
@@ -1068,7 +1067,7 @@
     {
       "ID": "FIND-002",
       "Kategori_Perbaikan": "Model ML/NLP",
-      "Temuan": "Recall kategori Tenaga Pendidik paling rendah (77.61% pada 9.500 baris klasifikasi), sering tertukar dengan Pembelajaran.",
+      "Temuan": "Recall kategori Tenaga Pendidik paling rendah (82.94% pada 9.500 baris klasifikasi), sering tertukar dengan Pembelajaran.",
       "Dampak": "Aduan terkait perilaku/kedisiplinan guru dapat salah terarah ke Bidang Kurikulum alih-alih Bidang GTK.",
       "Prioritas": "High",
       "Rekomendasi": "Tambahkan sampel latih yang membedakan secara tegas antara tanggung jawab guru (GTK) vs kurikulum/materi (Pembelajaran).",
@@ -1077,7 +1076,7 @@
     {
       "ID": "FIND-003",
       "Kategori_Perbaikan": "Model ML/NLP",
-      "Temuan": "Kalibrasi probabilitas belum sepenuhnya terkalibrasi (ECE=0.1407, Brier=0.1229; strict tier match CAL=188/500).",
+      "Temuan": "Kalibrasi probabilitas belum sepenuhnya terkalibrasi (ECE=0.1512, Brier=0.1228; strict tier match CAL=340/500).",
       "Dampak": "Sebagian kasus ambigu atau keselamatan masuk band keyakinan Sedang/Tinggi meski tetap tertangkap gate Perlu Tinjauan.",
       "Prioritas": "High",
       "Rekomendasi": "Lakukan temperature scaling atau isotonic calibration berbasis data validasi out-of-distribution (OOD) nyata.",

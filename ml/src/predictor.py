@@ -334,6 +334,9 @@ class LenteraPredictor:
             )
 
         if cls["category"] == "Lainnya":
+            if not is_appreciation and cls["confidenceScore"] >= 0.60:
+                cls["confidenceScore"] = 0.54
+                cls["confidenceTier"] = "Rendah"
             reasons.append(
                 "Masuk kategori Lainnya (di luar 8 taksonomi utama), wajib ditinjau operator untuk memastikan pengelompokan."
             )

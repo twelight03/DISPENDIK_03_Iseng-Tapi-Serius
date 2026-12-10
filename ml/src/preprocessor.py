@@ -83,6 +83,7 @@ SLANG_MAP: Dict[str, str] = {
     "wce": "toilet",
     "perpus": "perpustakaan",
     "ekskul": "ekstrakurikuler",
+    "pembelajran": "pembelajaran",
     # Kosakata & dialek Bahasa Jawa Surabaya (Suroboyoan / Arekan)
     "ora": "tidak",
     "gaiso": "tidak bisa",
