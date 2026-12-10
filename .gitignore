@@ -1,9 +1,4 @@
-# Dokumentasi Markdown internal (dikecualikan, kecuali README.md utama repo)
-*.md
-!README.md
-docs/
-
-# File sensitif dan konfigurasi lokal
+# File sensitif dan konfigurasi lokal (JANGAN pernah di-commit)
 .env
 .env.*
 *.env
@@ -12,12 +7,19 @@ docs/
 *.secret
 *.p12
 credentials.json
+*service-account*.json
 
-# Dependensi dan hasil build
+# Dependensi, virtual environment, cache, dan hasil build
 node_modules/
 frontend/node_modules/
+venv/
+.venv/
 backend/venv/
 backend/.venv/
+ml/venv/
+ml/.venv/
+.pytest_cache/
+**/__pycache__/
 __pycache__/
 *.pyc
 dist/

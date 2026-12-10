@@ -1,0 +1,156 @@
+{
+  "modelName": "TF-IDF (Word 1-2 + Char 3-5) + CalibratedClassifierCV(LinearSVC)",
+  "isSimulationData": true,
+  "trainedAt": "2026-12-11T03:03:42+07:00",
+  "totalSamples": 3033,
+  "trainSamples": 2426,
+  "testSamples": 607,
+  "classes": [
+    "Administrasi Pendidikan",
+    "Bantuan Pendidikan",
+    "Kekerasan dan Perundungan",
+    "Lainnya",
+    "Pembelajaran",
+    "Penerimaan Siswa",
+    "Pungutan Pendidikan",
+    "Sarana dan Prasarana",
+    "Tenaga Pendidik"
+  ],
+  "skippedUnderRepresentedClasses": {},
+  "macroF1": 1.0,
+  "accuracy": 1.0,
+  "precisionMacro": 1.0,
+  "recallMacro": 1.0,
+  "oodBenchmark": {
+    "samples": 45,
+    "macroF1": 1.0,
+    "accuracy": 1.0,
+    "mismatchCount": 0
+  },
+  "confusionMatrix": {
+    "labels": [
+      "Administrasi Pendidikan",
+      "Bantuan Pendidikan",
+      "Kekerasan dan Perundungan",
+      "Lainnya",
+      "Pembelajaran",
+      "Penerimaan Siswa",
+      "Pungutan Pendidikan",
+      "Sarana dan Prasarana",
+      "Tenaga Pendidik"
+    ],
+    "matrix": [
+      [
+        67,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        67,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        68,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        68,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        68,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        67,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        68,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        67,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        67
+      ]
+    ]
+  },
+  "confusionPairs": [],
+  "perClassF1": {
+    "Administrasi Pendidikan": 1.0,
+    "Bantuan Pendidikan": 1.0,
+    "Kekerasan dan Perundungan": 1.0,
+    "Lainnya": 1.0,
+    "Pembelajaran": 1.0,
+    "Penerimaan Siswa": 1.0,
+    "Pungutan Pendidikan": 1.0,
+    "Sarana dan Prasarana": 1.0,
+    "Tenaga Pendidik": 1.0
+  }
+}

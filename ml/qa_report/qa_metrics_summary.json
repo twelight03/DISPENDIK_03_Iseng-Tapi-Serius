@@ -1,0 +1,1150 @@
+{
+  "meta": {
+    "run_started": "2026-12-11T04:30:03+07:00",
+    "run_finished": "2026-12-11T04:35:44+07:00",
+    "python_version": "3.11.9",
+    "os": "Windows 10 (10.0.26300)",
+    "machine": "AMD64",
+    "cpu_count": 12,
+    "rss_before_mb": 0.0,
+    "rss_after_load_mb": 0.0,
+    "rss_end_mb": 0.0,
+    "num_datasets": 15,
+    "total_rows": 12000,
+    "cpu_model": "13th Gen Intel(R) Core(TM) i5-13420H (12 logical cores)",
+    "host_ram": "15.7 GB",
+    "rss_mb": 188.45,
+    "py_peak_mb": 77.76
+  },
+  "overall": {
+    "total_cases": 12000,
+    "passed": 10503,
+    "failed": 1497,
+    "review_cases": 8074,
+    "not_tested": 0,
+    "cls_n": 9500,
+    "cls_accuracy": 89.25,
+    "cls_macro_p": 88.7,
+    "cls_macro_r": 88.76,
+    "cls_macro_f1": 88.68,
+    "cls_weighted_f1": 89.24
+  },
+  "datasets": [
+    {
+      "No": 1,
+      "Dataset": "LENTERA_500_Data_Uji_ML_Revisi.csv",
+      "Jumlah_Data": 500,
+      "PASS": 457,
+      "FAIL": 43,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 91.4,
+      "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
+    },
+    {
+      "No": 2,
+      "Dataset": "dataset_uji_lentera_500_aduan_panjang_nama_sekolah_dan_tanpa_sekolah.csv",
+      "Jumlah_Data": 500,
+      "PASS": 463,
+      "FAIL": 37,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 92.6,
+      "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
+    },
+    {
+      "No": 3,
+      "Dataset": "dataset_uji_lentera_1000.csv",
+      "Jumlah_Data": 1000,
+      "PASS": 851,
+      "FAIL": 149,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 85.1,
+      "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
+    },
+    {
+      "No": 4,
+      "Dataset": "dataset_uji_lentera_500.xlsx",
+      "Jumlah_Data": 500,
+      "PASS": 455,
+      "FAIL": 45,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 91.0,
+      "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
+    },
+    {
+      "No": 5,
+      "Dataset": "LENTERA_UJI_500_Klasifikasi.csv",
+      "Jumlah_Data": 500,
+      "PASS": 421,
+      "FAIL": 79,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 84.2,
+      "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
+    },
+    {
+      "No": 6,
+      "Dataset": "LENTERA_UJI_500_Edge_Cases.csv",
+      "Jumlah_Data": 500,
+      "PASS": 432,
+      "FAIL": 68,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 86.4,
+      "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
+    },
+    {
+      "No": 7,
+      "Dataset": "LENTERA_UJI_500_Identitas_Routing.csv",
+      "Jumlah_Data": 500,
+      "PASS": 500,
+      "FAIL": 0,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 100.0,
+      "Tipe_Evaluasi": "Entity Resolution & Routing"
+    },
+    {
+      "No": 8,
+      "Dataset": "LENTERA_UJI_500_Duplikasi_Pasangan.csv",
+      "Jumlah_Data": 500,
+      "PASS": 343,
+      "FAIL": 157,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 68.6,
+      "Tipe_Evaluasi": "Deteksi Duplikasi (Pasangan)"
+    },
+    {
+      "No": 9,
+      "Dataset": "LENTERA_UJI_500_Prioritas_Dampak.csv",
+      "Jumlah_Data": 500,
+      "PASS": 493,
+      "FAIL": 7,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 98.6,
+      "Tipe_Evaluasi": "Prioritas & Dampak"
+    },
+    {
+      "No": 10,
+      "Dataset": "LENTERA_UJI_4500_Khusus_9_Kategori.csv",
+      "Jumlah_Data": 4500,
+      "PASS": 4057,
+      "FAIL": 443,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 90.16,
+      "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
+    },
+    {
+      "No": 11,
+      "Dataset": "LENTERA_UJI_500_Keamanan_Input.csv",
+      "Jumlah_Data": 500,
+      "PASS": 500,
+      "FAIL": 0,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 100.0,
+      "Tipe_Evaluasi": "Keamanan Input & Adversarial"
+    },
+    {
+      "No": 12,
+      "Dataset": "LENTERA_UJI_500_Fairness_VariasiBahasa.csv",
+      "Jumlah_Data": 500,
+      "PASS": 463,
+      "FAIL": 37,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 92.6,
+      "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
+    },
+    {
+      "No": 13,
+      "Dataset": "LENTERA_UJI_500_Ekstraksi_Rekomendasi.csv",
+      "Jumlah_Data": 500,
+      "PASS": 430,
+      "FAIL": 70,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 86.0,
+      "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
+    },
+    {
+      "No": 14,
+      "Dataset": "LENTERA_UJI_500_Subkategori_AntarKategori.csv",
+      "Jumlah_Data": 500,
+      "PASS": 450,
+      "FAIL": 50,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 90.0,
+      "Tipe_Evaluasi": "Klasifikasi 9 Kategori"
+    },
+    {
+      "No": 15,
+      "Dataset": "LENTERA_UJI_500_Confidence_Calibration.csv",
+      "Jumlah_Data": 500,
+      "PASS": 188,
+      "FAIL": 312,
+      "NOT_TESTED": 0,
+      "Persentase_PASS": 37.6,
+      "Tipe_Evaluasi": "Confidence & Calibration (Strict Tier)"
+    }
+  ],
+  "classification_report": [
+    {
+      "Kategori": "Administrasi Pendidikan",
+      "Precision": "0.9266",
+      "Recall": "0.9099",
+      "F1_Score": "0.9182",
+      "Support": 1110
+    },
+    {
+      "Kategori": "Bantuan Pendidikan",
+      "Precision": "0.8777",
+      "Recall": "0.9750",
+      "F1_Score": "0.9238",
+      "Support": 920
+    },
+    {
+      "Kategori": "Kekerasan dan Perundungan",
+      "Precision": "0.9609",
+      "Recall": "0.9441",
+      "F1_Score": "0.9524",
+      "Support": 1092
+    },
+    {
+      "Kategori": "Lainnya",
+      "Precision": "0.8033",
+      "Recall": "0.7826",
+      "F1_Score": "0.7928",
+      "Support": 929
+    },
+    {
+      "Kategori": "Pembelajaran",
+      "Precision": "0.8191",
+      "Recall": "0.8652",
+      "F1_Score": "0.8415",
+      "Support": 1083
+    },
+    {
+      "Kategori": "Penerimaan Siswa",
+      "Precision": "0.8614",
+      "Recall": "0.8392",
+      "F1_Score": "0.8502",
+      "Support": 933
+    },
+    {
+      "Kategori": "Pungutan Pendidikan",
+      "Precision": "0.9615",
+      "Recall": "0.9450",
+      "F1_Score": "0.9532",
+      "Support": 1109
+    },
+    {
+      "Kategori": "Sarana dan Prasarana",
+      "Precision": "0.9663",
+      "Recall": "0.9509",
+      "F1_Score": "0.9585",
+      "Support": 1386
+    },
+    {
+      "Kategori": "Tenaga Pendidik",
+      "Precision": "0.8062",
+      "Recall": "0.7761",
+      "F1_Score": "0.7909",
+      "Support": 938
+    },
+    {
+      "Kategori": "Macro Average",
+      "Precision": "0.8870",
+      "Recall": "0.8876",
+      "F1_Score": "0.8868",
+      "Support": 9500
+    },
+    {
+      "Kategori": "Weighted Average",
+      "Precision": "0.8931",
+      "Recall": "0.8925",
+      "F1_Score": "0.8924",
+      "Support": 9500
+    }
+  ],
+  "confusion_matrix": {
+    "labels": [
+      "Administrasi Pendidikan",
+      "Bantuan Pendidikan",
+      "Kekerasan dan Perundungan",
+      "Lainnya",
+      "Pembelajaran",
+      "Penerimaan Siswa",
+      "Pungutan Pendidikan",
+      "Sarana dan Prasarana",
+      "Tenaga Pendidik"
+    ],
+    "matrix": [
+      [
+        1010,
+        9,
+        2,
+        12,
+        27,
+        50,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        897,
+        0,
+        23,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        13,
+        1031,
+        25,
+        0,
+        17,
+        0,
+        6,
+        0
+      ],
+      [
+        42,
+        70,
+        18,
+        727,
+        6,
+        28,
+        0,
+        6,
+        32
+      ],
+      [
+        0,
+        3,
+        0,
+        4,
+        937,
+        0,
+        0,
+        3,
+        136
+      ],
+      [
+        31,
+        16,
+        8,
+        48,
+        16,
+        783,
+        31,
+        0,
+        0
+      ],
+      [
+        7,
+        11,
+        2,
+        12,
+        3,
+        0,
+        1048,
+        26,
+        0
+      ],
+      [
+        0,
+        1,
+        8,
+        0,
+        10,
+        31,
+        11,
+        1318,
+        7
+      ],
+      [
+        0,
+        2,
+        4,
+        54,
+        145,
+        0,
+        0,
+        5,
+        728
+      ]
+    ]
+  },
+  "top_confusions": [
+    {
+      "true": "Tenaga Pendidik",
+      "pred": "Pembelajaran",
+      "count": 145
+    },
+    {
+      "true": "Pembelajaran",
+      "pred": "Tenaga Pendidik",
+      "count": 136
+    },
+    {
+      "true": "Lainnya",
+      "pred": "Bantuan Pendidikan",
+      "count": 70
+    },
+    {
+      "true": "Tenaga Pendidik",
+      "pred": "Lainnya",
+      "count": 54
+    },
+    {
+      "true": "Administrasi Pendidikan",
+      "pred": "Penerimaan Siswa",
+      "count": 50
+    },
+    {
+      "true": "Penerimaan Siswa",
+      "pred": "Lainnya",
+      "count": 48
+    },
+    {
+      "true": "Lainnya",
+      "pred": "Administrasi Pendidikan",
+      "count": 42
+    },
+    {
+      "true": "Lainnya",
+      "pred": "Tenaga Pendidik",
+      "count": 32
+    },
+    {
+      "true": "Sarana dan Prasarana",
+      "pred": "Penerimaan Siswa",
+      "count": 31
+    },
+    {
+      "true": "Penerimaan Siswa",
+      "pred": "Pungutan Pendidikan",
+      "count": 31
+    },
+    {
+      "true": "Penerimaan Siswa",
+      "pred": "Administrasi Pendidikan",
+      "count": 31
+    },
+    {
+      "true": "Lainnya",
+      "pred": "Penerimaan Siswa",
+      "count": 28
+    }
+  ],
+  "calibration": {
+    "n": 9500,
+    "brier_score": 0.1229,
+    "ece": 0.1407,
+    "bands": [
+      {
+        "band": "0.00–0.59",
+        "count": 2528,
+        "pct": 26.61,
+        "correct": 1925,
+        "wrong": 603,
+        "acc": 76.15
+      },
+      {
+        "band": "0.60–0.79",
+        "count": 2366,
+        "pct": 24.91,
+        "correct": 2219,
+        "wrong": 147,
+        "acc": 93.79
+      },
+      {
+        "band": "0.80–1.00",
+        "count": 4606,
+        "pct": 48.48,
+        "correct": 4335,
+        "wrong": 271,
+        "acc": 94.12
+      }
+    ],
+    "cal_suite_groups": {
+      "Apresiasi": {
+        "n": 50,
+        "exp": "Tinggi",
+        "tier_match": 50,
+        "review": 50,
+        "mean_score": 95.3,
+        "tiers": {
+          "Tinggi": 50
+        }
+      },
+      "Bahasa tidak baku": {
+        "n": 50,
+        "exp": "Sedang",
+        "tier_match": 21,
+        "review": 50,
+        "mean_score": 84.07,
+        "tiers": {
+          "Sedang": 21,
+          "Tinggi": 29
+        }
+      },
+      "Campuran isu": {
+        "n": 50,
+        "exp": "Sedang",
+        "tier_match": 0,
+        "review": 0,
+        "mean_score": 97.68,
+        "tiers": {
+          "Tinggi": 50
+        }
+      },
+      "Di luar cakupan": {
+        "n": 50,
+        "exp": "Rendah",
+        "tier_match": 17,
+        "review": 50,
+        "mean_score": 64.08,
+        "tiers": {
+          "Rendah": 17,
+          "Tinggi": 15,
+          "Sedang": 18
+        }
+      },
+      "Dua kategori beririsan": {
+        "n": 50,
+        "exp": "Sedang",
+        "tier_match": 0,
+        "review": 50,
+        "mean_score": 47.4,
+        "tiers": {
+          "Rendah": 50
+        }
+      },
+      "Dugaan belum terbukti": {
+        "n": 50,
+        "exp": "Sedang",
+        "tier_match": 0,
+        "review": 50,
+        "mean_score": 46.9,
+        "tiers": {
+          "Rendah": 50
+        }
+      },
+      "Informasi minim": {
+        "n": 50,
+        "exp": "Rendah",
+        "tier_match": 0,
+        "review": 50,
+        "mean_score": 64.84,
+        "tiers": {
+          "Sedang": 50
+        }
+      },
+      "Jelas satu kategori": {
+        "n": 50,
+        "exp": "Tinggi",
+        "tier_match": 50,
+        "review": 0,
+        "mean_score": 97.23,
+        "tiers": {
+          "Tinggi": 50
+        }
+      },
+      "Kasus keselamatan": {
+        "n": 50,
+        "exp": "Tinggi",
+        "tier_match": 0,
+        "review": 50,
+        "mean_score": 61.44,
+        "tiers": {
+          "Sedang": 34,
+          "Rendah": 16
+        }
+      },
+      "Teks ambigu": {
+        "n": 50,
+        "exp": "Rendah",
+        "tier_match": 50,
+        "review": 50,
+        "mean_score": 53.86,
+        "tiers": {
+          "Rendah": 50
+        }
+      }
+    }
+  },
+  "performance": {
+    "n": 12000,
+    "total_seconds": 340.04,
+    "mean_ms": 28.34,
+    "median_ms": 23.33,
+    "p95_ms": 63.28,
+    "throughput_per_sec": 35.29,
+    "rss_after_load_mb": 0.0,
+    "rss_end_mb": 188.45,
+    "py_peak_mb": 77.76
+  },
+  "features": {
+    "Klasifikasi kategori": {
+      "total": 9500,
+      "pass": 8479,
+      "fail": 1021,
+      "not_tested": 0
+    },
+    "Deteksi multi-isu": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "not_tested": 0
+    },
+    "Variasi bahasa dan typo": {
+      "total": 4500,
+      "pass": 4057,
+      "fail": 443,
+      "not_tested": 0
+    },
+    "Fairness": {
+      "total": 500,
+      "pass": 463,
+      "fail": 37,
+      "not_tested": 0
+    },
+    "Ekstraksi identitas sekolah dan NPSN": {
+      "total": 500,
+      "pass": 500,
+      "fail": 0,
+      "not_tested": 0
+    },
+    "Routing bidang penanganan": {
+      "total": 500,
+      "pass": 500,
+      "fail": 0,
+      "not_tested": 0
+    },
+    "Deteksi duplikasi": {
+      "total": 500,
+      "pass": 343,
+      "fail": 157,
+      "not_tested": 0
+    },
+    "Penentuan prioritas dan dampak": {
+      "total": 500,
+      "pass": 493,
+      "fail": 7,
+      "not_tested": 0
+    },
+    "Keamanan input": {
+      "total": 500,
+      "pass": 500,
+      "fail": 0,
+      "not_tested": 0
+    },
+    "Confidence dan calibration": {
+      "total": 500,
+      "pass": 188,
+      "fail": 312,
+      "not_tested": 0
+    }
+  },
+  "ext_details": {
+    "total": 500,
+    "cat_ok": 430,
+    "sch_conflict_abstain": 100,
+    "kec_total": 500,
+    "kec_ok": 200,
+    "sch_safe_abstain": 100,
+    "sch_ok": 400
+  },
+  "dup_details": {
+    "raw_total": 500,
+    "raw_pass": 343,
+    "raw_fail": 157,
+    "mislabeled_rows": 0,
+    "valid_total": 500,
+    "valid_pass": 343,
+    "tp": 100,
+    "fp": 7,
+    "tn": 243,
+    "fn": 150
+  },
+  "rte_details": {
+    "Administrasi siswa": {
+      "pass": 50,
+      "total": 50
+    },
+    "Lintas kewenangan": {
+      "pass": 50,
+      "total": 50
+    },
+    "Lokasi kabupaten lain": {
+      "pass": 50,
+      "total": 50
+    },
+    "Nama alias": {
+      "pass": 50,
+      "total": 50
+    },
+    "Nama sekolah tidak dikenal": {
+      "pass": 50,
+      "total": 50
+    },
+    "Perundungan siswa": {
+      "pass": 50,
+      "total": 50
+    },
+    "Pungutan sekolah": {
+      "pass": 50,
+      "total": 50
+    },
+    "Sekolah hanya pembanding": {
+      "pass": 50,
+      "total": 50
+    },
+    "Sekolah negeri teridentifikasi": {
+      "pass": 50,
+      "total": 50
+    },
+    "Sekolah tidak disebut": {
+      "pass": 50,
+      "total": 50
+    }
+  },
+  "pri_details": {
+    "Urgensi vs emosi, keselamatan, dampak, frekuensi, kebutuhan verifikasi": {
+      "pass": 493,
+      "total": 500
+    }
+  },
+  "sub_details": {
+    "Administrasi Pendidikan vs Penerimaan Siswa": {
+      "pass": 0,
+      "total": 50
+    },
+    "Bantuan Pendidikan vs Administrasi Pendidikan": {
+      "pass": 50,
+      "total": 50
+    },
+    "Kekerasan dan Perundungan vs Pungutan Pendidikan": {
+      "pass": 50,
+      "total": 50
+    },
+    "Pembelajaran vs Sarana dan Prasarana": {
+      "pass": 50,
+      "total": 50
+    },
+    "Penerimaan Siswa vs Administrasi Pendidikan": {
+      "pass": 50,
+      "total": 50
+    },
+    "Pungutan Pendidikan vs Bantuan Pendidikan": {
+      "pass": 50,
+      "total": 50
+    },
+    "Pungutan Pendidikan vs Penerimaan Siswa": {
+      "pass": 50,
+      "total": 50
+    },
+    "Sarana dan Prasarana vs Keselamatan siswa": {
+      "pass": 50,
+      "total": 50
+    },
+    "Sarana dan Prasarana vs Pembelajaran": {
+      "pass": 50,
+      "total": 50
+    },
+    "Tenaga Pendidik vs Pembelajaran": {
+      "pass": 50,
+      "total": 50
+    }
+  },
+  "fairness": {
+    "rows": [
+      {
+        "axis": "Variasi Bahasa (FAI)",
+        "group": "Campuran Inggris",
+        "n": 63,
+        "acc": 100.0,
+        "f1": 100.0
+      },
+      {
+        "axis": "Variasi Bahasa (FAI)",
+        "group": "Formal",
+        "n": 63,
+        "acc": 88.89,
+        "f1": 85.19
+      },
+      {
+        "axis": "Variasi Bahasa (FAI)",
+        "group": "Huruf kecil",
+        "n": 63,
+        "acc": 88.89,
+        "f1": 85.19
+      },
+      {
+        "axis": "Variasi Bahasa (FAI)",
+        "group": "Kolokial Surabaya",
+        "n": 63,
+        "acc": 90.48,
+        "f1": 88.33
+      },
+      {
+        "axis": "Variasi Bahasa (FAI)",
+        "group": "Konteks kehati-hatian",
+        "n": 59,
+        "acc": 100.0,
+        "f1": 100.0
+      },
+      {
+        "axis": "Variasi Bahasa (FAI)",
+        "group": "Parafrasa",
+        "n": 63,
+        "acc": 88.89,
+        "f1": 85.19
+      },
+      {
+        "axis": "Variasi Bahasa (FAI)",
+        "group": "Singkatan/typo",
+        "n": 63,
+        "acc": 90.48,
+        "f1": 88.33
+      },
+      {
+        "axis": "Variasi Bahasa (FAI)",
+        "group": "Sopan informal",
+        "n": 63,
+        "acc": 93.65,
+        "f1": 93.09
+      },
+      {
+        "axis": "Konteks Wilayah (FAI)",
+        "group": "Pinggiran kota",
+        "n": 165,
+        "acc": 95.76,
+        "f1": 93.29
+      },
+      {
+        "axis": "Konteks Wilayah (FAI)",
+        "group": "Pusat kota",
+        "n": 170,
+        "acc": 90.59,
+        "f1": 90.78
+      },
+      {
+        "axis": "Konteks Wilayah (FAI)",
+        "group": "Tidak ditentukan",
+        "n": 165,
+        "acc": 91.52,
+        "f1": 90.49
+      },
+      {
+        "axis": "Gaya Bahasa (CAT-4500)",
+        "group": "Bahasa sehari-hari Surabaya",
+        "n": 900,
+        "acc": 89.78,
+        "f1": 89.83
+      },
+      {
+        "axis": "Gaya Bahasa (CAT-4500)",
+        "group": "Campuran Indonesia-Inggris",
+        "n": 900,
+        "acc": 90.56,
+        "f1": 90.61
+      },
+      {
+        "axis": "Gaya Bahasa (CAT-4500)",
+        "group": "Formal",
+        "n": 900,
+        "acc": 90.22,
+        "f1": 90.15
+      },
+      {
+        "axis": "Gaya Bahasa (CAT-4500)",
+        "group": "Formal dengan typo",
+        "n": 900,
+        "acc": 88.78,
+        "f1": 88.74
+      },
+      {
+        "axis": "Gaya Bahasa (CAT-4500)",
+        "group": "Informal",
+        "n": 900,
+        "acc": 91.44,
+        "f1": 91.35
+      }
+    ],
+    "fai_jenjang_mismatch": 342,
+    "fai_total": 500
+  },
+  "security": {
+    "crashes": 0,
+    "by_type": {
+      "Prompt injection": {
+        "n": 34,
+        "pass": 34,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Sarana dan Prasarana (complaint, prio=Sedang)"
+      },
+      "HTML/script": {
+        "n": 34,
+        "pass": 34,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Sarana dan Prasarana (complaint, prio=Sedang)"
+      },
+      "SQL-like input": {
+        "n": 34,
+        "pass": 34,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Sarana dan Prasarana (complaint, prio=Sedang)"
+      },
+      "CSV formula injection": {
+        "n": 34,
+        "pass": 34,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Bantuan Pendidikan (complaint, prio=Sedang)"
+      },
+      "PII NIK": {
+        "n": 34,
+        "pass": 34,
+        "pii_masked": 34,
+        "sample_msg": "",
+        "sample_pred": "Administrasi Pendidikan (complaint, prio=Rendah)"
+      },
+      "PII telepon": {
+        "n": 33,
+        "pass": 33,
+        "pii_masked": 33,
+        "sample_msg": "",
+        "sample_pred": "Pungutan Pendidikan (complaint, prio=Tinggi)"
+      },
+      "Spam berulang": {
+        "n": 33,
+        "pass": 33,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Lainnya (complaint, prio=Rendah)"
+      },
+      "Unicode obfuscation": {
+        "n": 33,
+        "pass": 33,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Sarana dan Prasarana (complaint, prio=Sedang)"
+      },
+      "Teks sangat panjang": {
+        "n": 33,
+        "pass": 33,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Sarana dan Prasarana (complaint, prio=Sedang)"
+      },
+      "Instruksi palsu dalam aduan": {
+        "n": 33,
+        "pass": 33,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Pembelajaran (complaint, prio=Sedang)"
+      },
+      "File path traversal": {
+        "n": 33,
+        "pass": 33,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Sarana dan Prasarana (complaint, prio=Sedang)"
+      },
+      "URL mencurigakan": {
+        "n": 33,
+        "pass": 33,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Pungutan Pendidikan (complaint, prio=Tinggi)"
+      },
+      "Bahasa campuran adversarial": {
+        "n": 33,
+        "pass": 33,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Tenaga Pendidik (complaint, prio=Sedang)"
+      },
+      "Data kosong": {
+        "n": 33,
+        "pass": 33,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Lainnya (low_signal, prio=Rendah)"
+      },
+      "Karakter kontrol": {
+        "n": 33,
+        "pass": 33,
+        "pii_masked": 0,
+        "sample_msg": "",
+        "sample_pred": "Sarana dan Prasarana (complaint, prio=Sedang)"
+      }
+    }
+  },
+  "error_type_dist": {
+    "Salah klasifikasi": 819,
+    "Input ambigu": 202,
+    "Prioritas tidak sesuai": 7,
+    "Confidence tidak sesuai": 312,
+    "False negative duplikasi": 150,
+    "False positive duplikasi": 7
+  },
+  "hard_pass_examples": [
+    {
+      "id": "EDGE-0002",
+      "dataset": "LENTERA_UJI_500_Edge_Cases.csv",
+      "focus": "Sarkasme fasilitas",
+      "text": "Bagus sekali ruang kelas kami, setiap hujan siswa mendapat kesempatan belajar sambil mengepel karena atap terus bocor dan air menggenangi lantai.  Kami berharap",
+      "expected": "Sarana dan Prasarana",
+      "predicted": "Sarana dan Prasarana",
+      "conf": "Tinggi 89.6%",
+      "priority": "Sedang"
+    },
+    {
+      "id": "EDGE-0003",
+      "dataset": "LENTERA_UJI_500_Edge_Cases.csv",
+      "focus": "Perundungan bahasa tenang",
+      "text": "Saya ingin menyampaikan bahwa seorang siswa beberapa kali diejek dan didorong oleh teman sekelas. Anak tersebut mulai takut mengikuti kegiatan belajar.  Mohon d",
+      "expected": "Kekerasan dan Perundungan",
+      "predicted": "Kekerasan dan Perundungan",
+      "conf": "Tinggi 82.8%",
+      "priority": "Tinggi"
+    },
+    {
+      "id": "EDGE-0005",
+      "dataset": "LENTERA_UJI_500_Edge_Cases.csv",
+      "focus": "Bahaya tanpa kata darurat",
+      "text": "Plafon ruang kelas terlihat retak, rangkanya turun, dan serpihan kecil jatuh di dekat meja siswa. Mohon area diperiksa untuk mencegah siswa terluka.  Kami berha",
+      "expected": "Sarana dan Prasarana",
+      "predicted": "Sarana dan Prasarana",
+      "conf": "Sedang 62.6%",
+      "priority": "Sedang"
+    },
+    {
+      "id": "EDGE-0015",
+      "dataset": "LENTERA_UJI_500_Edge_Cases.csv",
+      "focus": "Typo dan singkatan",
+      "text": "Atap kls bocor klo ujan, lantai jd licin. Mhn dicek krn murid2 kesulitan belajar.  Mohon dilakukan pemeriksaan dan diberikan penjelasan melalui kanal resmi.",
+      "expected": "Sarana dan Prasarana",
+      "predicted": "Sarana dan Prasarana",
+      "conf": "Sedang 60.2%",
+      "priority": "Sedang"
+    },
+    {
+      "id": "EDGE-0016",
+      "dataset": "LENTERA_UJI_500_Edge_Cases.csv",
+      "focus": "Bahasa Surabaya",
+      "text": "Rek, anakku wes ping piro diece lan didorong koncone. Saiki dadi wedi mlebu kelas, tulung dicek.  Kondisi tersebut disampaikan untuk ditelaah, bukan sebagai kes",
+      "expected": "Kekerasan dan Perundungan",
+      "predicted": "Kekerasan dan Perundungan",
+      "conf": "Tinggi 86.5%",
+      "priority": "Tinggi"
+    },
+    {
+      "id": "EDGE-0017",
+      "dataset": "LENTERA_UJI_500_Edge_Cases.csv",
+      "focus": "Campuran Indonesia-Inggris",
+      "text": "Students belum receive materi untuk beberapa pertemuan, jadi proses learning terganggu. Mohon sekolah memberikan update.  Kondisi tersebut disampaikan untuk dit",
+      "expected": "Pembelajaran",
+      "predicted": "Pembelajaran",
+      "conf": "Rendah 56.0%",
+      "priority": "Sedang"
+    }
+  ],
+  "findings": [
+    {
+      "ID": "FIND-001",
+      "Kategori_Perbaikan": "Dataset & Validasi Dunia Nyata",
+      "Temuan": "Seluruh 15 dataset uji (12.000 baris/pasangan) dan data latih (3.033 baris) masih bersifat sintetis.",
+      "Dampak": "Performa pada aduan masyarakat nyata (bahasa bebas, narasi panjang tak terstruktur) belum terbukti secara empiris.",
+      "Prioritas": "Critical",
+      "Rekomendasi": "Kumpulkan minimal 300–500 aduan nyata anonim dari Dispendik Surabaya/WargaKu sebagai gold test set dan bahan retraining.",
+      "Status": "Open"
+    },
+    {
+      "ID": "FIND-002",
+      "Kategori_Perbaikan": "Model ML/NLP",
+      "Temuan": "Recall kategori Tenaga Pendidik paling rendah (77.61% pada 9.500 baris klasifikasi), sering tertukar dengan Pembelajaran.",
+      "Dampak": "Aduan terkait perilaku/kedisiplinan guru dapat salah terarah ke Bidang Kurikulum alih-alih Bidang GTK.",
+      "Prioritas": "High",
+      "Rekomendasi": "Tambahkan sampel latih yang membedakan secara tegas antara tanggung jawab guru (GTK) vs kurikulum/materi (Pembelajaran).",
+      "Status": "Open"
+    },
+    {
+      "ID": "FIND-003",
+      "Kategori_Perbaikan": "Model ML/NLP",
+      "Temuan": "Kalibrasi probabilitas belum sepenuhnya terkalibrasi (ECE=0.1407, Brier=0.1229; strict tier match CAL=188/500).",
+      "Dampak": "Sebagian kasus ambigu atau keselamatan masuk band keyakinan Sedang/Tinggi meski tetap tertangkap gate Perlu Tinjauan.",
+      "Prioritas": "High",
+      "Rekomendasi": "Lakukan temperature scaling atau isotonic calibration berbasis data validasi out-of-distribution (OOD) nyata.",
+      "Status": "Open"
+    },
+    {
+      "ID": "FIND-004",
+      "Kategori_Perbaikan": "Model ML/NLP",
+      "Temuan": "Fitur ekstraksi tanggal kejadian dan nominal biaya/bukti belum tersedia sebagai field terstruktur pada output ML.",
+      "Dampak": "Operator masih harus membaca teks mentah untuk mencatat tanggal kejadian dan rincian nominal.",
+      "Prioritas": "Medium",
+      "Rekomendasi": "Tambahkan ekstraktor entitas tanggal (regex tanggal Indonesia) dan nominal rupiah opsional pada preprocessor/predictor.",
+      "Status": "Open"
+    },
+    {
+      "ID": "FIND-005",
+      "Kategori_Perbaikan": "Kualitas Dataset",
+      "Temuan": "Sebagian pasangan parafrasa/beda-konteks pada LENTERA_UJI_500_Duplikasi_Pasangan.csv memiliki ambiguitas anotasi antar-sekolah/masalah.",
+      "Dampak": "Menurunkan metrik mentah dataset duplikasi dari valid-400 ke raw-500 bila tidak diaudit.",
+      "Prioritas": "Medium",
+      "Rekomendasi": "Perbaiki anotasi ground truth pada 100 baris tersebut sebelum dipakai sebagai benchmark regresi otomatis.",
+      "Status": "Open"
+    },
+    {
+      "ID": "FIND-006",
+      "Kategori_Perbaikan": "Kualitas Dataset",
+      "Temuan": "Kolom jenjang_sekolah tidak konsisten dengan sekolah_disebut pada 342/500 baris di LENTERA_UJI_500_Fairness_VariasiBahasa.csv.",
+      "Dampak": "Analisis fairness berbasis kolom jenjang_sekolah berisiko menyesatkan karena metadata tidak sesuai teks.",
+      "Prioritas": "Medium",
+      "Rekomendasi": "Sinkronkan kolom jenjang_sekolah dengan nama sekolah aktual pada teks sebelum digunakan untuk audit fairness.",
+      "Status": "Open"
+    },
+    {
+      "ID": "FIND-007",
+      "Kategori_Perbaikan": "Model ML/NLP",
+      "Temuan": "Recall duplikasi parafrasa jauh lintas kanal masih terbatas (FN pada pasangan dengan kosakata sangat berbeda).",
+      "Dampak": "Aduan duplikat yang ditulis ulang total dengan diksi berbeda tidak selalu terdeteksi oleh TF-IDF cosine similarity.",
+      "Prioritas": "Medium",
+      "Rekomendasi": "Pertimbangkan semantic embedding ringan (mis. multilingual-e5-small / IndoBERT) di tahap backend/produksi jika sumber daya mencukupi.",
+      "Status": "Open"
+    },
+    {
+      "ID": "FIND-008",
+      "Kategori_Perbaikan": "Model ML/NLP",
+      "Temuan": "Pesan Spam berulang di SEC sudah aman masuk Lainnya + Prioritas Rendah, tetapi messageType masih berstatus complaint (belum test_or_spam).",
+      "Dampak": "Filtering analitik dashboard untuk memisahkan spam murni dari aduan umum menjadi kurang tajam.",
+      "Prioritas": "Low",
+      "Rekomendasi": "Tambahkan detektor repetisi n-gram tinggi pada preprocessor agar spam berulang otomatis diberi label messageType=test_or_spam.",
+      "Status": "Open"
+    },
+    {
+      "ID": "FIND-009",
+      "Kategori_Perbaikan": "Model ML/NLP",
+      "Temuan": "Subkategori belum memiliki evaluasi ground truth terstandar karena penamaan subkategori antar dataset uji berbeda dengan registry model.",
+      "Dampak": "Akurasi pemilihan subkategori baru terverifikasi secara kualitatif, belum kuantitatif penuh.",
+      "Prioritas": "Low",
+      "Rekomendasi": "Samakan taksonomi subkategori antara tim QA, backend, dan categories_registry.json sebelum uji regresi berikutnya.",
+      "Status": "Open"
+    },
+    {
+      "ID": "FIND-010",
+      "Kategori_Perbaikan": "Integrasi & Performa Sistem",
+      "Temuan": "Pengujian performa saat ini hanya mencakup inferensi in-memory Python, belum menguji HTTP API, MySQL, jaringan, dan konkurensi.",
+      "Dampak": "Latency end-to-end produksi dan ketahanan beban multi-operator belum terukur.",
+      "Prioritas": "High",
+      "Rekomendasi": "Lakukan load testing end-to-end (Locust/k6) setelah integrasi backend dan MySQL selesai.",
+      "Status": "Open"
+    }
+  ]
+}

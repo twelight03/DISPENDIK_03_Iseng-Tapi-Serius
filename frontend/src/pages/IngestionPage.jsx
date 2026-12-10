@@ -1,5 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Upload } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  Upload,
+} from 'lucide-react';
 import { useRole } from '../context/RoleContext';
 import { CHANNELS } from '../data/referenceData';
 import { createComplaint, importComplaintsBatch } from '../services/lenteraApi';
@@ -21,12 +30,41 @@ import { AllComplaintsTab } from '../components/ingestion/AllComplaintsTab';
 
 const DEFAULT_DATETIME = '2026-12-08T10:30';
 
+const DEMO_SCENARIOS = [
+  {
+    id: 'mudah',
+    label: 'Kasus Mudah',
+    badge: 'Jelas & spesifik',
+    badgeClass: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#0E6245]',
+    activeClass: 'border-[#163A5F] bg-[#EBF1F7]/70 ring-1 ring-inset ring-[#163A5F]/20',
+    description: 'Aduan memiliki informasi yang jelas, spesifik, dan mudah diidentifikasi.',
+    channel: 'WargaKu',
+    originalChannelId: 'WG-2026-0921',
+    rawText:
+      'Saya ingin melaporkan kondisi toilet siswa di SMP Negeri 2 Surabaya yang rusak. Beberapa pintu toilet tidak dapat dikunci, saluran air tersumbat, dan kebersihannya kurang terjaga. Mohon pihak sekolah dan Dinas Pendidikan segera melakukan perbaikan karena kondisi tersebut mengganggu kenyamanan siswa.',
+  },
+  {
+    id: 'sulit',
+    label: 'Kasus Sulit',
+    badge: 'Ambigu / multi-isu',
+    badgeClass: 'border-[#FDE68A] bg-[#FEF9EC] text-[#92400E]',
+    activeClass: 'border-[#B45309] bg-[#FEF9EC]/75 ring-1 ring-inset ring-[#B45309]/20',
+    description:
+      'Aduan memiliki informasi ambigu, konteks kurang lengkap, atau melibatkan lebih dari satu permasalahan.',
+    channel: 'Hotline Lapor Cak Eri',
+    originalChannelId: '',
+    rawText:
+      'Saya merasa kegiatan belajar di sekolah semakin tidak nyaman. Beberapa guru sering mengubah jadwal secara mendadak, sementara ada juga guru yang jarang masuk kelas. Ketika siswa mencoba menyampaikan keluhan, tidak ada kejelasan tindak lanjut dari pihak sekolah. Saya juga mendengar beberapa siswa mengalami hal serupa, tetapi belum tahu apakah masalah ini berkaitan dengan kebijakan sekolah atau pihak lain.',
+  },
+];
+
 export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }) {
   const { isOperator } = useRole();
   const [pageTab, setPageTab] = useState('input');
   const [mode, setMode] = useState('manual');
 
   // Manual form state
+  const [selectedScenario, setSelectedScenario] = useState(null);
   const [channel, setChannel] = useState('WargaKu');
   const [reportedAt, setReportedAt] = useState(DEFAULT_DATETIME);
   const [originalChannelId, setOriginalChannelId] = useState('');
@@ -77,10 +115,21 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
   const queuePagination = usePagination(queueItems, 10);
 
   const handleResetManual = () => {
+    setSelectedScenario(null);
     setChannel('WargaKu');
     setReportedAt(DEFAULT_DATETIME);
     setOriginalChannelId('');
     setRawText('');
+    setFieldErrors({});
+    setSubmitError(null);
+  };
+
+  const handleSelectScenario = (scenario) => {
+    if (!isOperator) return;
+    setSelectedScenario(scenario.id);
+    setChannel(scenario.channel);
+    setOriginalChannelId(scenario.originalChannelId);
+    setRawText(scenario.rawText);
     setFieldErrors({});
     setSubmitError(null);
   };
@@ -342,26 +391,73 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
             </div>
 
             {mode === 'manual' && (
-              <button
-                type="button"
-                disabled={!isOperator}
-                onClick={() => {
-                  setChannel('WargaKu');
-                  setOriginalChannelId('WG-2026-0921');
-                  setRawText(
-                    'Toilet siswa di SMP Negeri 2 Surabaya kembali bocor dan air bersih tidak mengalir sejak pagi, mohon pengecekan Bidang Sarpras.'
-                  );
-                  setFieldErrors({});
-                }}
-                className="text-[12px] font-medium text-[#163A5F] underline-offset-2 hover:underline disabled:opacity-50"
-              >
-                Isi contoh laporan
-              </button>
+              <span className="text-[11px] font-medium text-[#596370]">
+                Pilih skenario demo di bawah atau isi manual
+              </span>
             )}
           </div>
 
           {mode === 'manual' ? (
             <form onSubmit={handleManualSubmit} noValidate className="space-y-4 p-5">
+              {/* Pilihan Skenario Aduan (Kasus Mudah vs Kasus Sulit) */}
+              <div className="rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-[13px] font-semibold text-[#111827]">
+                      Pilihan Skenario Aduan (Simulasi Demo)
+                    </h2>
+                    <p className="text-[11px] text-[#596370]">
+                      Pilih salah satu skenario untuk mengisi teks aduan otomatis. Teks tetap dapat
+                      diedit sebelum diproses.
+                    </p>
+                  </div>
+                  {selectedScenario && (
+                    <button
+                      type="button"
+                      disabled={!isOperator}
+                      onClick={handleResetManual}
+                      className="text-[11px] font-medium text-[#4B5563] underline-offset-2 hover:text-[#111827] hover:underline disabled:opacity-50"
+                    >
+                      Kosongkan
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {DEMO_SCENARIOS.map((scenario) => {
+                    const isActive = selectedScenario === scenario.id;
+                    return (
+                      <button
+                        key={scenario.id}
+                        type="button"
+                        disabled={!isOperator}
+                        aria-pressed={isActive}
+                        onClick={() => handleSelectScenario(scenario)}
+                        className={`flex flex-col rounded-[8px] border p-3 text-left transition-colors duration-150 disabled:opacity-60 ${
+                          isActive
+                            ? scenario.activeClass
+                            : 'border-[#D9E0E8] bg-white hover:border-[#94A3B8] hover:bg-[#FAFBFC]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-display text-[13px] font-semibold text-[#111827]">
+                            {scenario.label}
+                          </span>
+                          <span
+                            className={`rounded-[4px] border px-1.5 py-0.5 text-[10px] font-semibold ${scenario.badgeClass}`}
+                          >
+                            {scenario.badge}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-[11px] leading-relaxed text-[#4B5563]">
+                          {scenario.description}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {submitError && (
                 <div
                   role="alert"
@@ -372,38 +468,91 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
                 </div>
               )}
 
-              {lastCreated && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="rounded-[8px] border border-[#A7F3D0] bg-[#ECFDF5] p-3.5 text-[12px] text-[#0E6245]"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 font-semibold">
-                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>
-                        Aduan <span className="font-mono-code">{lastCreated.id}</span> berhasil
-                        disimpan dan diklasifikasikan
+              {lastCreated && (() => {
+                const needsReview =
+                  lastCreated.verificationStatus === 'Perlu Tinjauan' ||
+                  lastCreated.confidenceScore < 0.8 ||
+                  !lastCreated.npsn;
+                return (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className={`rounded-[8px] border p-3.5 text-[12px] ${
+                      needsReview
+                        ? 'border-[#FDE68A] bg-[#FEF9EC] text-[#92400E]'
+                        : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#0E6245]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 font-semibold">
+                        {needsReview ? (
+                          <AlertTriangle className="h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
+                        ) : (
+                          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>
+                          Aduan <span className="font-mono-code">{lastCreated.id}</span> berhasil
+                          disimpan dan diklasifikasikan
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onSelectComplaint(lastCreated)}
+                          className="rounded-[5px] border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111827] hover:bg-[#F8FAFC]"
+                        >
+                          Lihat detail hasil
+                        </button>
+                        {needsReview && (
+                          <Link
+                            to="/klasifikasi"
+                            className="inline-flex items-center gap-1 rounded-[5px] bg-[#163A5F] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0F2A47]"
+                          >
+                            <span>Periksa di Klasifikasi</span>
+                            <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <ConfidenceTierBadge
+                        tier={lastCreated.confidenceTier}
+                        score={lastCreated.confidenceScore}
+                      />
+                      <PriorityBadge priority={lastCreated.priority} />
+                      <span
+                        className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-[11px] font-medium ${
+                          needsReview
+                            ? 'border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]'
+                            : 'border-[#A7F3D0] bg-white text-[#0E6245]'
+                        }`}
+                      >
+                        {lastCreated.verificationStatus}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onSelectComplaint(lastCreated)}
-                      className="rounded-[4px] border border-[#0E6245]/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0E6245] hover:bg-[#F0FDF4]"
-                    >
-                      Lihat detail hasil
-                    </button>
+
+                    <p className="mt-2 leading-relaxed text-[#111827]">
+                      Kategori: <strong>{lastCreated.category}</strong> ({lastCreated.subcategory}) ·
+                      Objek: <strong>{lastCreated.schoolName || lastCreated.objectScope}</strong>
+                      {lastCreated.npsn ? ` (NPSN ${lastCreated.npsn})` : ''} · Kewenangan:{' '}
+                      <strong>{lastCreated.priorityBreakdown?.authorityLabel}</strong>
+                      {lastCreated.potentialDuplicateOf
+                        ? ` · Ditandai diduga mirip ${lastCreated.potentialDuplicateOf}`
+                        : ''}
+                    </p>
+
+                    {needsReview && (
+                      <div className="mt-2 rounded-[6px] border border-[#FDE68A] bg-white/80 px-3 py-2 text-[11px] leading-relaxed text-[#7A271A]">
+                        <strong>Membutuhkan verifikasi / pemeriksaan operator:</strong>{' '}
+                        {!lastCreated.npsn
+                          ? 'Lokasi sekolah belum teridentifikasi, terdapat indikasi lebih dari satu permasalahan, atau kewenangan penanganan belum dapat dipastikan.'
+                          : 'Keyakinan klasifikasi di bawah ambang tinggi sehingga perlu konfirmasi kategori oleh operator.'}
+                      </div>
+                    )}
                   </div>
-                  <p className="mt-1.5 text-[#065F46]">
-                    Kategori: <strong>{lastCreated.category}</strong> ({lastCreated.subcategory}) ·
-                    Objek: <strong>{lastCreated.schoolName || lastCreated.objectScope}</strong>
-                    {lastCreated.npsn ? ` (NPSN ${lastCreated.npsn})` : ''}
-                    {lastCreated.potentialDuplicateOf
-                      ? ` · Ditandai diduga mirip ${lastCreated.potentialDuplicateOf}`
-                      : ''}
-                  </p>
-                </div>
-              )}
+                );
+              })()}
 
               <fieldset>
                 <legend className="text-[12px] font-semibold text-[#111827]">

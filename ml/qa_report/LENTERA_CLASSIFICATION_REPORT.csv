@@ -1,0 +1,12 @@
+﻿Kategori,Precision,Recall,F1_Score,Support
+Administrasi Pendidikan,0.9266,0.9099,0.9182,1110
+Bantuan Pendidikan,0.8777,0.9750,0.9238,920
+Kekerasan dan Perundungan,0.9609,0.9441,0.9524,1092
+Lainnya,0.8033,0.7826,0.7928,929
+Pembelajaran,0.8191,0.8652,0.8415,1083
+Penerimaan Siswa,0.8614,0.8392,0.8502,933
+Pungutan Pendidikan,0.9615,0.9450,0.9532,1109
+Sarana dan Prasarana,0.9663,0.9509,0.9585,1386
+Tenaga Pendidik,0.8062,0.7761,0.7909,938
+Macro Average,0.8870,0.8876,0.8868,9500
+Weighted Average,0.8931,0.8925,0.8924,9500

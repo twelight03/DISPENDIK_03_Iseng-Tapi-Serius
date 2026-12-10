@@ -1,0 +1,198 @@
+[
+  {
+    "name": "Penerimaan Siswa",
+    "isDefault": true,
+    "subcategories": [
+      "Zonasi",
+      "Jalur afirmasi",
+      "Jalur prestasi",
+      "Sistem pendaftaran",
+      "Kuota/daya tampung"
+    ],
+    "subcategoryKeywords": {
+      "Zonasi": ["zonasi", "jarak rumah", "radius", "domisili", "kk", "kartu keluarga"],
+      "Jalur afirmasi": ["afirmasi", "gakin", "keluarga miskin", "tidak mampu", "disabilitas"],
+      "Jalur prestasi": ["prestasi", "nilai rapor", "piagam", "lomba", "sertifikat"],
+      "Sistem pendaftaran": ["web", "portal", "server", "error", "login", "unggah berkas", "pin", "verifikasi berkas"],
+      "Kuota/daya tampung": ["kuota", "pagu", "daya tampung", "kursi", "penuh"]
+    },
+    "keywords": ["spmb", "ppdb", "zonasi", "pendaftaran", "seleksi", "hasil seleksi", "penerimaan siswa", "penerimaan murid", "proses penerimaan", "kuota", "afirmasi", "jalur prestasi", "pin spmb", "siswa baru"],
+    "baseUrgency": 78,
+    "baseImpact": 82,
+    "authorityLabel": "Dinas Pendidikan Kota Surabaya",
+    "crossAgency": false,
+    "assignedUnit": "Tim SPMB Dispendik"
+  },
+  {
+    "name": "Sarana dan Prasarana",
+    "isDefault": true,
+    "subcategories": [
+      "Ruang kelas",
+      "Toilet/sanitasi",
+      "Perpustakaan",
+      "Laboratorium",
+      "Keamanan dan kebersihan lingkungan sekolah"
+    ],
+    "subcategoryKeywords": {
+      "Toilet/sanitasi": ["toilet", "kamar mandi", "wc", "sanitasi", "saluran air", "air bersih", "kran", "bau"],
+      "Ruang kelas": ["ruang kelas", "atap", "plafon", "bocor", "bangku", "meja", "kursi", "jendela", "kipas", "ac kelas", "papan tulis"],
+      "Perpustakaan": ["perpustakaan", "perpus", "buku bacaan", "rak buku"],
+      "Laboratorium": ["laboratorium", "lab komputer", "lab ipa", "komputer rusak", "alat praktikum"],
+      "Keamanan dan kebersihan lingkungan sekolah": ["pagar", "gerbang", "lapangan", "banjir", "sampah", "lampu", "cctv", "parkir", "kebersihan"]
+    },
+    "keywords": ["toilet", "kamar mandi", "sanitasi", "atap", "plafon", "bocor", "ruang kelas", "ruang belajar", "bangku", "perpustakaan", "laboratorium", "pagar sekolah", "fasilitas", "kabel listrik", "instalasi listrik", "saluran air", "aksesibilitas", "lampu"],
+    "baseUrgency": 86,
+    "baseImpact": 84,
+    "authorityLabel": "Dinas Pendidikan Kota Surabaya",
+    "crossAgency": false,
+    "assignedUnit": "Bidang Sarana dan Prasarana"
+  },
+  {
+    "name": "Pungutan Pendidikan",
+    "isDefault": true,
+    "subcategories": [
+      "Pungutan tidak resmi",
+      "Biaya seragam/buku",
+      "Iuran kegiatan",
+      "Transparansi biaya"
+    ],
+    "subcategoryKeywords": {
+      "Pungutan tidak resmi": ["pungli", "pungutan liar", "tarikan wajib", "uang gedung", "uang pangkal", "paksaan bayar"],
+      "Biaya seragam/buku": ["seragam", "lks", "buku paket", "modul", "koperasi wajib"],
+      "Iuran kegiatan": ["study tour", "wisuda", "perpisahan", "akhir semester", "kegiatan sekolah", "kas kelas", "iuran"],
+      "Transparansi biaya": ["transparansi", "rincian tertulis", "laporan keuangan", "komite", "kwitansi", "dana bos"]
+    },
+    "keywords": ["pungutan", "pungutan tidak resmi", "pungli", "iuran", "tarikan", "biaya", "bayar wajib", "sumbangan wajib", "komite", "lks", "uang gedung", "uang pangkal", "pembayaran", "dilunasi", "paket seragam", "pembelian seragam"],
+    "baseUrgency": 92,
+    "baseImpact": 90,
+    "authorityLabel": "Dispendik + Koordinasi Inspektorat",
+    "crossAgency": true,
+    "assignedUnit": "Bidang Pembinaan & Inspektorat"
+  },
+  {
+    "name": "Tenaga Pendidik",
+    "isDefault": true,
+    "subcategories": [
+      "Kedisiplinan",
+      "Perilaku/etika",
+      "Kompetensi mengajar",
+      "Ketersediaan guru"
+    ],
+    "subcategoryKeywords": {
+      "Kedisiplinan": ["terlambat", "telat", "jarang masuk", "absen", "tidak masuk kelas", "bolos", "pulang cepat"],
+      "Perilaku/etika": ["kasar", "bentak", "marah", "etika", "sikap guru", "mempermalukan", "tidak sopan"],
+      "Kompetensi mengajar": ["cara mengajar", "tidak menjelaskan", "hanya memberi tugas", "kompetensi", "materi tidak dijelaskan"],
+      "Ketersediaan guru": ["kekurangan guru", "guru kosong", "belum ada guru", "guru pensiun", "pengganti guru"]
+    },
+    "keywords": ["guru", "wali kelas", "kepala sekolah", "tenaga pendidik", "pendidik", "layanan pendidik", "perilaku guru", "sikap guru", "kehadiran guru", "terlambat masuk", "jarang masuk", "kekurangan guru", "etika guru", "jadwal mengajar", "jam mengajar"],
+    "baseUrgency": 74,
+    "baseImpact": 78,
+    "authorityLabel": "Dinas Pendidikan Kota Surabaya",
+    "crossAgency": false,
+    "assignedUnit": "Bidang GTK Dispendik"
+  },
+  {
+    "name": "Pembelajaran",
+    "isDefault": true,
+    "subcategories": [
+      "Proses belajar mengajar",
+      "Kurikulum/jadwal",
+      "Penilaian",
+      "Kegiatan ekstrakurikuler"
+    ],
+    "subcategoryKeywords": {
+      "Proses belajar mengajar": ["jam pelajaran", "kegiatan belajar", "pembelajaran", "daring", "luring", "tugas menumpuk"],
+      "Kurikulum/jadwal": ["jadwal", "kurikulum", "jam pulang", "pergantian jadwal", "kalender akademik"],
+      "Penilaian": ["penilaian", "nilai ujian", "remedial", "asesmen", "ulangan", "transparansi nilai"],
+      "Kegiatan ekstrakurikuler": ["ekstrakurikuler", "ekskul", "pramuka", "kokurikuler", "p5"]
+    },
+    "keywords": ["jadwal pelajaran", "jadwal belajar", "jadwal pembelajaran", "kurikulum", "materi", "bahan belajar", "bahan pelajaran", "pembelajaran", "penilaian", "asesmen", "ujian", "remedial", "ekstrakurikuler", "proses belajar"],
+    "baseUrgency": 64,
+    "baseImpact": 68,
+    "authorityLabel": "Dinas Pendidikan Kota Surabaya",
+    "crossAgency": false,
+    "assignedUnit": "Bidang Kurikulum Dispendik"
+  },
+  {
+    "name": "Kekerasan dan Perundungan",
+    "isDefault": true,
+    "subcategories": [
+      "Perundungan",
+      "Kekerasan fisik",
+      "Kekerasan verbal",
+      "Diskriminasi"
+    ],
+    "subcategoryKeywords": {
+      "Perundungan": ["perundungan", "bully", "bullying", "pengucilan", "dikucilkan", "dipalak", "intimidasi"],
+      "Kekerasan fisik": ["dipukul", "ditendang", "didorong", "kekerasan fisik", "luka", "tawuran", "dijewer", "dicubit"],
+      "Kekerasan verbal": ["ejek", "hina", "caci maki", "kata kasar", "ancaman", "verbal", "body shaming"],
+      "Diskriminasi": ["diskriminasi", "pilih kasih", "dibedakan", "sara", "berkebutuhan khusus"]
+    },
+    "keywords": ["perundungan", "bully", "bullying", "kekerasan", "dipukul", "didorong", "pengucilan", "dikucilkan", "intimidasi", "diskriminasi", "ancaman", "ejek", "penghinaan", "diejek", "dihina", "dipermalukan", "dipaksa teman", "dipalak", "memalak", "merasa tidak aman"],
+    "baseUrgency": 96,
+    "baseImpact": 94,
+    "authorityLabel": "Dispendik + Koordinasi DP3APPKB",
+    "crossAgency": true,
+    "assignedUnit": "Tim TPPK & Koordinasi DP3APPKB"
+  },
+  {
+    "name": "Bantuan Pendidikan",
+    "isDefault": true,
+    "subcategories": [
+      "Beasiswa",
+      "Bantuan seragam/perlengkapan",
+      "Program bantuan siswa",
+      "Ketepatan sasaran"
+    ],
+    "subcategoryKeywords": {
+      "Beasiswa": ["beasiswa", "pemuda tangguh", "beasiswa penghafal", "pencairan beasiswa"],
+      "Bantuan seragam/perlengkapan": ["seragam gratis", "sepatu gratis", "tas gratis", "perlengkapan sekolah", "bantuan seragam"],
+      "Program bantuan siswa": ["pip", "kip", "bopda", "bantuan siswa", "subsidi pendidikan", "belum cair"],
+      "Ketepatan sasaran": ["tidak tepat sasaran", "salah sasaran", "data gakin", "dtks", "tidak terdaftar", "verifikasi penerima"]
+    },
+    "keywords": ["beasiswa", "bantuan pendidikan", "bantuan", "pengajuan bantuan", "penerima bantuan", "pip", "kip", "seragam gratis", "subsidi", "belum cair", "gakin", "tepat sasaran"],
+    "baseUrgency": 76,
+    "baseImpact": 78,
+    "authorityLabel": "Dispendik + Koordinasi Dinas Sosial",
+    "crossAgency": true,
+    "assignedUnit": "Tim Bantuan Pendidikan & Dinsos"
+  },
+  {
+    "name": "Administrasi Pendidikan",
+    "isDefault": true,
+    "subcategories": [
+      "Rapor/ijazah",
+      "Mutasi siswa",
+      "Data siswa",
+      "Pelayanan administrasi"
+    ],
+    "subcategoryKeywords": {
+      "Rapor/ijazah": ["ijazah", "rapor", "skl", "legalisir", "penahanan ijazah", "salah ketik nama"],
+      "Mutasi siswa": ["mutasi", "pindah sekolah", "surat pindah", "rekomendasi pindah"],
+      "Data siswa": ["nisn", "dapodik", "nik siswa", "sinkronisasi data", "biodata siswa"],
+      "Pelayanan administrasi": ["tata usaha", "tu sekolah", "surat keterangan", "antrean layanan", "pelayanan administrasi", "stempel"]
+    },
+    "keywords": ["ijazah", "rapor", "legalisir", "mutasi", "pindah sekolah", "surat pindah", "surat keterangan", "data siswa", "perbaikan data", "identitas siswa", "nisn", "dapodik", "tata usaha", "administrasi"],
+    "baseUrgency": 62,
+    "baseImpact": 60,
+    "authorityLabel": "Dinas Pendidikan Kota Surabaya",
+    "crossAgency": false,
+    "assignedUnit": "Sekretariat & Layanan Umum"
+  },
+  {
+    "name": "Lainnya",
+    "isDefault": true,
+    "subcategories": [
+      "Permasalahan di luar kategori yang tersedia"
+    ],
+    "subcategoryKeywords": {
+      "Permasalahan di luar kategori yang tersedia": ["kantin", "parkir luar", "macet depan sekolah", "ojek", "pedagang", "informasi umum", "saran"]
+    },
+    "keywords": ["kantin", "parkir liar", "kemacetan", "pedagang kaki lima", "saran umum", "pertanyaan umum"],
+    "baseUrgency": 56,
+    "baseImpact": 54,
+    "authorityLabel": "Dinas Pendidikan Kota Surabaya",
+    "crossAgency": false,
+    "assignedUnit": "Sekretariat & Layanan Umum"
+  }
+]

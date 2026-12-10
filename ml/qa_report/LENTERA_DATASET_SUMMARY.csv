@@ -1,0 +1,16 @@
+﻿No,Dataset,Jumlah_Data,PASS,FAIL,NOT_TESTED,Persentase_PASS,Tipe_Evaluasi
+1,LENTERA_500_Data_Uji_ML_Revisi.csv,500,457,43,0,91.4,Klasifikasi 9 Kategori
+2,dataset_uji_lentera_500_aduan_panjang_nama_sekolah_dan_tanpa_sekolah.csv,500,463,37,0,92.6,Klasifikasi 9 Kategori
+3,dataset_uji_lentera_1000.csv,1000,851,149,0,85.1,Klasifikasi 9 Kategori
+4,dataset_uji_lentera_500.xlsx,500,455,45,0,91.0,Klasifikasi 9 Kategori
+5,LENTERA_UJI_500_Klasifikasi.csv,500,421,79,0,84.2,Klasifikasi 9 Kategori
+6,LENTERA_UJI_500_Edge_Cases.csv,500,432,68,0,86.4,Klasifikasi 9 Kategori
+7,LENTERA_UJI_500_Identitas_Routing.csv,500,500,0,0,100.0,Entity Resolution & Routing
+8,LENTERA_UJI_500_Duplikasi_Pasangan.csv,500,343,157,0,68.6,Deteksi Duplikasi (Pasangan)
+9,LENTERA_UJI_500_Prioritas_Dampak.csv,500,493,7,0,98.6,Prioritas & Dampak
+10,LENTERA_UJI_4500_Khusus_9_Kategori.csv,4500,4057,443,0,90.16,Klasifikasi 9 Kategori
+11,LENTERA_UJI_500_Keamanan_Input.csv,500,500,0,0,100.0,Keamanan Input & Adversarial
+12,LENTERA_UJI_500_Fairness_VariasiBahasa.csv,500,463,37,0,92.6,Klasifikasi 9 Kategori
+13,LENTERA_UJI_500_Ekstraksi_Rekomendasi.csv,500,430,70,0,86.0,Klasifikasi 9 Kategori
+14,LENTERA_UJI_500_Subkategori_AntarKategori.csv,500,450,50,0,90.0,Klasifikasi 9 Kategori
+15,LENTERA_UJI_500_Confidence_Calibration.csv,500,188,312,0,37.6,Confidence & Calibration (Strict Tier)

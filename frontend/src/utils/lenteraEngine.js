@@ -192,7 +192,7 @@ function detectDistrictFromText(rawText, sourceLocationText) {
   return SURABAYA_KECAMATAN.find((kec) => haystack.includes(kec.toLowerCase())) || null;
 }
 
-function detectCategory(normalizedText, tokens) {
+function detectCategory(normalizedText, tokens, { hasSchool = false } = {}) {
   const scored = CATEGORY_RULES.map((rule) => {
     const hits = rule.keywords.filter((kw) => normalizedText.includes(kw));
     return { rule, hits, score: hits.length };
@@ -205,6 +205,8 @@ function detectCategory(normalizedText, tokens) {
       subcategory: 'Permasalahan di luar kategori yang tersedia',
       confidenceScore: 0.52,
       confidenceTier: 'Rendah',
+      competingCategories: [],
+      hasAmbiguityCue: true,
       svmProbabilities: [
         { category: 'Lainnya', score: 0.52 },
         { category: 'Administrasi Pendidikan', score: 0.28 },
@@ -213,7 +215,7 @@ function detectCategory(normalizedText, tokens) {
       rule: {
         baseUrgency: 55,
         baseImpact: 55,
-        authorityLabel: 'Dinas Pendidikan Kota Surabaya',
+        authorityLabel: 'Perlu klarifikasi kewenangan (Operator)',
         crossAgency: false,
         assignedUnit: 'Sekretariat & Layanan Umum',
       },
@@ -233,7 +235,29 @@ function detectCategory(normalizedText, tokens) {
     }
   }
 
-  const rawConf = Math.min(0.96, 0.58 + top.score * 0.14);
+  const competingCategories = scored
+    .slice(1)
+    .filter((entry) => entry.score > 0)
+    .map((entry) => entry.rule.category);
+
+  const hasAmbiguityCue =
+    normalizedText.includes('belum tahu') ||
+    normalizedText.includes('pihak lain') ||
+    normalizedText.includes('tidak ada kejelasan') ||
+    normalizedText.includes('tidak jelas');
+
+  let rawConf = 0.58 + top.score * 0.14;
+  if (competingCategories.length > 0) {
+    rawConf -= Math.min(0.24, competingCategories.length * 0.12);
+  }
+  if (!hasSchool) {
+    rawConf -= 0.06;
+  }
+  if (hasAmbiguityCue) {
+    rawConf -= 0.08;
+  }
+  rawConf = Math.max(0.45, Math.min(0.96, rawConf));
+
   const confidenceScore = Number(rawConf.toFixed(3));
   const confidenceTier =
     confidenceScore >= 0.8 ? 'Tinggi' : confidenceScore >= 0.6 ? 'Sedang' : 'Rendah';
@@ -248,6 +272,8 @@ function detectCategory(normalizedText, tokens) {
     subcategory,
     confidenceScore,
     confidenceTier,
+    competingCategories,
+    hasAmbiguityCue,
     svmProbabilities: [
       { category: top.rule.category, score: confidenceScore },
       { category: secondCat, score: secondScore },
@@ -286,7 +312,7 @@ export function processComplaintLocal(payload, existingComplaints = []) {
   const detectedKecamatan = school
     ? school.kecamatan
     : detectDistrictFromText(rawText, payload.sourceLocationText);
-  const cls = detectCategory(prep.normalized, prep.tokens);
+  const cls = detectCategory(prep.normalized, prep.tokens, { hasSchool: Boolean(school) });
 
   const id = generateNextId(existingComplaints);
 
@@ -323,11 +349,19 @@ export function processComplaintLocal(payload, existingComplaints = []) {
 
   const objectScope = school
     ? 'Sekolah Spesifik'
-    : prep.normalized.includes('kota') || prep.normalized.includes('kebijakan')
+    : !cls.hasAmbiguityCue &&
+        (prep.normalized.includes('kota') || prep.normalized.includes('kebijakan'))
       ? 'Tingkat Kota atau Kebijakan'
       : detectedKecamatan || prep.normalized.includes('wilayah') || prep.normalized.includes('kecamatan')
         ? 'Tingkat Wilayah'
         : 'Belum Teridentifikasi';
+
+  const needsOperatorVerification =
+    cls.confidenceTier !== 'Tinggi' || !school || cls.hasAmbiguityCue;
+  const resolvedAuthorityLabel =
+    !school && cls.hasAmbiguityCue
+      ? 'Perlu klarifikasi kewenangan (Operator)'
+      : cls.rule.authorityLabel;
 
   const tfidfTopTerms = cls.matchedKeywords.map((term, idx) => ({
     term: simpleStem(term),
@@ -351,8 +385,7 @@ export function processComplaintLocal(payload, existingComplaints = []) {
     subcategory: cls.subcategory,
     confidenceScore: cls.confidenceScore,
     confidenceTier: cls.confidenceTier,
-    verificationStatus:
-      cls.confidenceTier === 'Rendah' ? 'Perlu Tinjauan' : 'Menunggu Verifikasi',
+    verificationStatus: needsOperatorVerification ? 'Perlu Tinjauan' : 'Menunggu Verifikasi',
     objectScope,
     schoolName: school ? school.schoolName : null,
     npsn: school ? school.npsn : null,
@@ -364,7 +397,7 @@ export function processComplaintLocal(payload, existingComplaints = []) {
     priorityScore,
     priorityBreakdown: {
       formula: '0.35 * urgensi + 0.30 * dampak + 0.20 * frekuensi + 0.15 * kewenangan',
-      authorityLabel: cls.rule.authorityLabel,
+      authorityLabel: resolvedAuthorityLabel,
       crossAgency: cls.rule.crossAgency,
       factors: [
         {
@@ -392,9 +425,12 @@ export function processComplaintLocal(payload, existingComplaints = []) {
           key: 'kewenangan',
           weight: 0.15,
           score: authorityScore,
-          reason: cls.rule.crossAgency
-            ? `Memerlukan koordinasi ${cls.rule.authorityLabel}.`
-            : 'Berada di bawah kewenangan Dinas Pendidikan Kota Surabaya.',
+          reason:
+            !school && cls.hasAmbiguityCue
+              ? 'Kewenangan penanganan belum dapat dipastikan, membutuhkan klarifikasi operator.'
+              : cls.rule.crossAgency
+                ? `Memerlukan koordinasi ${cls.rule.authorityLabel}.`
+                : 'Berada di bawah kewenangan Dinas Pendidikan Kota Surabaya.',
         },
       ],
     },

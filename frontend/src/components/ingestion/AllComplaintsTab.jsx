@@ -45,6 +45,7 @@ export function AllComplaintsTab({ complaints, onSelectComplaint }) {
   const [selectedSubcategories, setSelectedSubcategories] = useState([]);
   const [selectedChannels, setSelectedChannels] = useState([]);
   const [selectedPriorities, setSelectedPriorities] = useState([]);
+  const [selectedSchoolMatch, setSelectedSchoolMatch] = useState([]);
   const [selectedStatuses, setSelectedStatuses] = useState([]);
 
   // Subkategori yang tersedia mengikuti kategori yang dicentang (atau semua subkategori yang ada di data)
@@ -79,6 +80,7 @@ export function AllComplaintsTab({ complaints, onSelectComplaint }) {
     selectedSubcategories.length +
     selectedChannels.length +
     selectedPriorities.length +
+    selectedSchoolMatch.length +
     selectedStatuses.length +
     (searchText.trim() ? 1 : 0);
 
@@ -88,6 +90,7 @@ export function AllComplaintsTab({ complaints, onSelectComplaint }) {
     setSelectedSubcategories([]);
     setSelectedChannels([]);
     setSelectedPriorities([]);
+    setSelectedSchoolMatch([]);
     setSelectedStatuses([]);
   };
 
@@ -105,6 +108,11 @@ export function AllComplaintsTab({ complaints, onSelectComplaint }) {
       }
       if (selectedPriorities.length > 0 && !selectedPriorities.includes(item.priority)) {
         return false;
+      }
+      if (selectedSchoolMatch.length > 0) {
+        const isIdentified = Boolean(item.npsn || item.schoolName);
+        if (isIdentified && !selectedSchoolMatch.includes('identified')) return false;
+        if (!isIdentified && !selectedSchoolMatch.includes('unidentified')) return false;
       }
       if (selectedStatuses.length > 0 && !selectedStatuses.includes(item.status)) {
         return false;
@@ -151,6 +159,7 @@ export function AllComplaintsTab({ complaints, onSelectComplaint }) {
     selectedSubcategories,
     selectedChannels,
     selectedPriorities,
+    selectedSchoolMatch,
     selectedStatuses,
     sortBy,
   ]);
@@ -356,6 +365,45 @@ export function AllComplaintsTab({ complaints, onSelectComplaint }) {
                       className="h-3.5 w-3.5 shrink-0 rounded border-[#758394] accent-[#163A5F]"
                     />
                     <span className="truncate">{ch}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            {/* Identifikasi Sekolah (NPSN) */}
+            <fieldset className="border-t border-[#EEF2F6] pt-4">
+              <legend className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#596370]">
+                Identifikasi Sekolah
+              </legend>
+              <div className="mt-2 space-y-1.5">
+                {[
+                  {
+                    key: 'identified',
+                    label: 'Teridentifikasi (NPSN)',
+                    count: complaints.filter((c) => Boolean(c.npsn || c.schoolName)).length,
+                  },
+                  {
+                    key: 'unidentified',
+                    label: 'Belum Teridentifikasi',
+                    count: complaints.filter((c) => !c.npsn && !c.schoolName).length,
+                  },
+                ].map((opt) => (
+                  <label
+                    key={opt.key}
+                    className="flex items-center justify-between gap-2 rounded-[5px] px-1.5 py-1 text-[12px] text-[#111827] hover:bg-[#F8FAFC]"
+                  >
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedSchoolMatch.includes(opt.key)}
+                        onChange={() =>
+                          setSelectedSchoolMatch((prev) => toggleInList(prev, opt.key))
+                        }
+                        className="h-3.5 w-3.5 shrink-0 rounded border-[#758394] accent-[#163A5F]"
+                      />
+                      <span>{opt.label}</span>
+                    </span>
+                    <span className="font-mono-code text-[11px] text-[#596370]">{opt.count}</span>
                   </label>
                 ))}
               </div>
