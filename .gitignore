@@ -27,7 +27,9 @@ frontend/dist/
 .vite/
 *.local
 
-# Log, media demo lokal, dan file sistem operasi
+# Log, backup DB lokal, media demo lokal, dan file sistem operasi
+backend/backups/
+backend/*.db
 demo-video/
 *.log
 npm-debug.log*

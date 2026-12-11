@@ -23,7 +23,7 @@ function getSystemRecommendation(score) {
 
 export function PriorityPage({ complaints, onUpdateComplaint }) {
   const { isOperator } = useRole();
-  const [filterTab, setFilterTab] = useState('all');
+  const [filterTab, setFilterTab] = useState('active');
   const [sortDir, setSortDir] = useState('desc');
   const [selectedId, setSelectedId] = useState(null);
   const [draftPriority, setDraftPriority] = useState('Tinggi');
@@ -32,14 +32,19 @@ export function PriorityPage({ complaints, onUpdateComplaint }) {
   const [saveMessage, setSaveMessage] = useState(null);
   const [saveError, setSaveError] = useState(null);
 
+  const activeComplaints = useMemo(
+    () => complaints.filter((c) => c.status !== 'Selesai'),
+    [complaints]
+  );
+
   const counts = useMemo(() => {
-    const high = complaints.filter((c) => c.priority === 'Tinggi').length;
-    const crossAgency = complaints.filter((c) => c.priorityBreakdown?.crossAgency).length;
-    return { all: complaints.length, high, crossAgency };
-  }, [complaints]);
+    const high = activeComplaints.filter((c) => c.priority === 'Tinggi').length;
+    const crossAgency = activeComplaints.filter((c) => c.priorityBreakdown?.crossAgency).length;
+    return { active: activeComplaints.length, high, crossAgency, all: complaints.length };
+  }, [activeComplaints, complaints.length]);
 
   const sortedItems = useMemo(() => {
-    let list = [...complaints];
+    let list = filterTab === 'all' ? [...complaints] : [...activeComplaints];
     if (filterTab === 'high') {
       list = list.filter((c) => c.priority === 'Tinggi');
     } else if (filterTab === 'crossAgency') {
@@ -50,7 +55,7 @@ export function PriorityPage({ complaints, onUpdateComplaint }) {
         ? a.priorityScore - b.priorityScore
         : b.priorityScore - a.priorityScore
     );
-  }, [complaints, filterTab, sortDir]);
+  }, [complaints, activeComplaints, filterTab, sortDir]);
 
   const tablePagination = usePagination(sortedItems, 10);
 
@@ -173,15 +178,15 @@ export function PriorityPage({ complaints, onUpdateComplaint }) {
               <button
                 type="button"
                 role="tab"
-                aria-selected={filterTab === 'all'}
-                onClick={() => setFilterTab('all')}
+                aria-selected={filterTab === 'active'}
+                onClick={() => setFilterTab('active')}
                 className={`min-h-[32px] rounded-[4px] px-2.5 text-[12px] font-medium ${
-                  filterTab === 'all'
+                  filterTab === 'active'
                     ? 'bg-[#163A5F] text-white'
                     : 'text-[#4B5563] hover:text-[#111827]'
                 }`}
               >
-                Semua ({counts.all})
+                Aktif ({counts.active})
               </button>
               <button
                 type="button"
@@ -209,13 +214,28 @@ export function PriorityPage({ complaints, onUpdateComplaint }) {
               >
                 Lintas instansi ({counts.crossAgency})
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filterTab === 'all'}
+                onClick={() => setFilterTab('all')}
+                className={`min-h-[32px] rounded-[4px] px-2.5 text-[12px] font-medium ${
+                  filterTab === 'all'
+                    ? 'bg-[#334155] text-white'
+                    : 'text-[#4B5563] hover:text-[#111827]'
+                }`}
+              >
+                Semua ({counts.all})
+              </button>
               </div>
             </div>
           </div>
 
           {sortedItems.length === 0 ? (
             <div className="p-8 text-center text-[13px] text-[#4B5563]">
-              Tidak ada aduan pada filter prioritas ini.
+              {filterTab === 'active'
+                ? 'Semua aduan sudah selesai ditindaklanjuti. Buka tab Semua untuk melihat arsip skor.'
+                : 'Tidak ada aduan pada filter prioritas ini.'}
             </div>
           ) : (
             <>

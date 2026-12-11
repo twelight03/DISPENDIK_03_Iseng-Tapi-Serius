@@ -1,11 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  Download,
   FileSpreadsheet,
   Upload,
 } from 'lucide-react';
@@ -13,50 +12,16 @@ import { useRole } from '../context/RoleContext';
 import { CHANNELS } from '../data/referenceData';
 import { createComplaint, importComplaintsBatch } from '../services/lenteraApi';
 import {
-  buildSampleCsvContent,
   extractAndValidateSheet,
   readSpreadsheetWorkbook,
-  SAMPLE_IMPORT_ROWS,
-  validateImportRows,
 } from '../utils/spreadsheetParser';
-import { formatDateTimeId } from '../utils/formatters';
 import {
   ConfidenceTierBadge,
   PriorityBadge,
-  SimulationBadge,
 } from '../components/badges/StatusBadges';
-import { Pagination, usePagination } from '../components/common/Pagination';
 import { AllComplaintsTab } from '../components/ingestion/AllComplaintsTab';
 
 const DEFAULT_DATETIME = '2026-12-08T10:30';
-
-const DEMO_SCENARIOS = [
-  {
-    id: 'mudah',
-    label: 'Kasus Mudah',
-    badge: 'Jelas & spesifik',
-    badgeClass: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#0E6245]',
-    activeClass: 'border-[#163A5F] bg-[#EBF1F7]/70 ring-1 ring-inset ring-[#163A5F]/20',
-    description: 'Aduan memiliki informasi yang jelas, spesifik, dan mudah diidentifikasi.',
-    channel: 'WargaKu',
-    originalChannelId: 'WG-2026-0921',
-    rawText:
-      'Saya ingin melaporkan kondisi toilet siswa di SMP Negeri 2 Surabaya yang rusak. Beberapa pintu toilet tidak dapat dikunci, saluran air tersumbat, dan kebersihannya kurang terjaga. Mohon pihak sekolah dan Dinas Pendidikan segera melakukan perbaikan karena kondisi tersebut mengganggu kenyamanan siswa.',
-  },
-  {
-    id: 'sulit',
-    label: 'Kasus Sulit',
-    badge: 'Ambigu / multi-isu',
-    badgeClass: 'border-[#FDE68A] bg-[#FEF9EC] text-[#92400E]',
-    activeClass: 'border-[#B45309] bg-[#FEF9EC]/75 ring-1 ring-inset ring-[#B45309]/20',
-    description:
-      'Aduan memiliki informasi ambigu, konteks kurang lengkap, atau melibatkan lebih dari satu permasalahan.',
-    channel: 'Hotline Lapor Cak Eri',
-    originalChannelId: '',
-    rawText:
-      'Saya merasa kegiatan belajar di sekolah semakin tidak nyaman. Beberapa guru sering mengubah jadwal secara mendadak, sementara ada juga guru yang jarang masuk kelas. Ketika siswa mencoba menyampaikan keluhan, tidak ada kejelasan tindak lanjut dari pihak sekolah. Saya juga mendengar beberapa siswa mengalami hal serupa, tetapi belum tahu apakah masalah ini berkaitan dengan kebijakan sekolah atau pihak lain.',
-  },
-];
 
 export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }) {
   const { isOperator } = useRole();
@@ -64,7 +29,6 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
   const [mode, setMode] = useState('manual');
 
   // Manual form state
-  const [selectedScenario, setSelectedScenario] = useState(null);
   const [channel, setChannel] = useState('WargaKu');
   const [reportedAt, setReportedAt] = useState(DEFAULT_DATETIME);
   const [originalChannelId, setOriginalChannelId] = useState('');
@@ -84,52 +48,14 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
   const [importValidation, setImportValidation] = useState(null);
   const [importError, setImportError] = useState(null);
   const [isImporting, setIsImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState(null);
   const [importSuccess, setImportSuccess] = useState(null);
 
-  // Queue filter & sort state
-  const [queueFilter, setQueueFilter] = useState('all');
-  const [queueSort, setQueueSort] = useState('newest');
-
-  const duplicateCount = useMemo(
-    () => complaints.filter((c) => Boolean(c.potentialDuplicateOf)).length,
-    [complaints]
-  );
-
-  const queueItems = useMemo(() => {
-    const base =
-      queueFilter === 'duplicates'
-        ? complaints.filter((c) => Boolean(c.potentialDuplicateOf))
-        : [...complaints];
-
-    return base.sort((a, b) => {
-      if (queueSort === 'priority-desc') {
-        return (b.priorityScore ?? 0) - (a.priorityScore ?? 0);
-      }
-      if (queueSort === 'priority-asc') {
-        return (a.priorityScore ?? 0) - (b.priorityScore ?? 0);
-      }
-      return new Date(b.reportedAt) - new Date(a.reportedAt);
-    });
-  }, [complaints, queueFilter, queueSort]);
-
-  const queuePagination = usePagination(queueItems, 10);
-
   const handleResetManual = () => {
-    setSelectedScenario(null);
     setChannel('WargaKu');
     setReportedAt(DEFAULT_DATETIME);
     setOriginalChannelId('');
     setRawText('');
-    setFieldErrors({});
-    setSubmitError(null);
-  };
-
-  const handleSelectScenario = (scenario) => {
-    if (!isOperator) return;
-    setSelectedScenario(scenario.id);
-    setChannel(scenario.channel);
-    setOriginalChannelId(scenario.originalChannelId);
-    setRawText(scenario.rawText);
     setFieldErrors({});
     setSubmitError(null);
   };
@@ -238,41 +164,41 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
     }
   };
 
-  const handleDownloadTemplateCsv = () => {
-    const csv = buildSampleCsvContent();
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'template-impor-aduan-lentera.csv';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  const handleLoadSampleBatch = () => {
-    setImportError(null);
-    setImportSuccess(null);
-    setWorkbookRef(null);
-    setSheetNames([]);
-    setSelectedSheet('');
-    setFileName('contoh-aduan-4-kanal-simulasi.xlsx (Simulasi)');
-    setImportValidation(validateImportRows(SAMPLE_IMPORT_ROWS, fallbackChannel));
-  };
-
   const handleConfirmImport = async () => {
     if (!isOperator || !importValidation?.validRows?.length) return;
+    const allRows = importValidation.validRows;
+    const total = allRows.length;
+    const chunkSize = total <= 100 ? 20 : total <= 500 ? 25 : Math.ceil(total / 25);
+
     setIsImporting(true);
     setImportError(null);
+    setImportProgress({ processed: 0, total, percent: 0 });
+
+    const createdAll = [];
+    let runningPool = [...complaints];
+
     try {
-      const res = await importComplaintsBatch(importValidation.validRows, complaints);
-      if (res?.data?.length) {
-        onAddComplaints(res.data);
+      for (let start = 0; start < total; start += chunkSize) {
+        const chunk = allRows.slice(start, start + chunkSize);
+        const res = await importComplaintsBatch(chunk, runningPool);
+        if (res?.data?.length) {
+          createdAll.push(...res.data);
+          runningPool = [...res.data, ...runningPool];
+        }
+        const processed = Math.min(start + chunk.length, total);
+        setImportProgress({
+          processed,
+          total,
+          percent: Math.round((processed / total) * 100),
+        });
+      }
+
+      if (createdAll.length > 0) {
+        onAddComplaints(createdAll);
         setImportSuccess({
-          count: res.data.length,
-          firstId: res.data[0].id,
-          duplicateFlags: res.data.filter((r) => Boolean(r.potentialDuplicateOf)).length,
+          count: createdAll.length,
+          firstId: createdAll[0].id,
+          duplicateFlags: createdAll.filter((r) => Boolean(r.potentialDuplicateOf)).length,
         });
         setImportValidation(null);
         setFileName('');
@@ -280,9 +206,19 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
         setSelectedSheet('');
       }
     } catch (err) {
-      setImportError(err?.message || 'Gagal mengimpor baris data ke sistem.');
+      if (createdAll.length > 0) {
+        onAddComplaints(createdAll);
+      }
+      setImportError(
+        createdAll.length > 0
+          ? `${createdAll.length} dari ${total} baris sempat tersimpan sebelum gagal: ${
+              err?.message || 'Terjadi kesalahan saat mengimpor.'
+            }`
+          : err?.message || 'Gagal mengimpor baris data ke sistem.'
+      );
     } finally {
       setIsImporting(false);
+      setImportProgress(null);
     }
   };
 
@@ -349,114 +285,48 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
             </div>
           )}
 
-          {/* 2-Column Split Workspace (7fr : 5fr) */}
-          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
-        {/* Left 7 cols: Input Manual / Import CSV-XLSX */}
-        <section
-          aria-label="Formulir penghimpunan data aduan"
-          className="lentera-panel overflow-hidden xl:col-span-7"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EAF0] bg-[#F8FAFC] px-5 py-3.5">
-            <div
-              role="tablist"
-              aria-label="Pilih metode input data"
-              className="inline-flex rounded-[6px] border border-[#D9E0E8] bg-white p-0.5"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'manual'}
-                onClick={() => setMode('manual')}
-                className={`min-h-[34px] rounded-[4px] px-3.5 text-[12px] font-medium transition-colors duration-150 ${
-                  mode === 'manual'
-                    ? 'bg-[#163A5F] text-white'
-                    : 'text-[#4B5563] hover:text-[#111827]'
-                }`}
+          {/* Single Focused Input / Import Panel */}
+          <section
+            aria-label="Formulir penghimpunan data aduan"
+            className="lentera-panel overflow-hidden"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EAF0] bg-[#F8FAFC] px-5 py-3.5">
+              <div
+                role="tablist"
+                aria-label="Pilih metode input data"
+                className="inline-flex rounded-[6px] border border-[#D9E0E8] bg-white p-0.5"
               >
-                Input manual
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'import'}
-                onClick={() => setMode('import')}
-                className={`min-h-[34px] rounded-[4px] px-3.5 text-[12px] font-medium transition-colors duration-150 ${
-                  mode === 'import'
-                    ? 'bg-[#163A5F] text-white'
-                    : 'text-[#4B5563] hover:text-[#111827]'
-                }`}
-              >
-                Impor CSV / Excel
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'manual'}
+                  onClick={() => setMode('manual')}
+                  className={`min-h-[34px] rounded-[4px] px-3.5 text-[12px] font-medium transition-colors duration-150 ${
+                    mode === 'manual'
+                      ? 'bg-[#163A5F] text-white'
+                      : 'text-[#4B5563] hover:text-[#111827]'
+                  }`}
+                >
+                  Input manual
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'import'}
+                  onClick={() => setMode('import')}
+                  className={`min-h-[34px] rounded-[4px] px-3.5 text-[12px] font-medium transition-colors duration-150 ${
+                    mode === 'import'
+                      ? 'bg-[#163A5F] text-white'
+                      : 'text-[#4B5563] hover:text-[#111827]'
+                  }`}
+                >
+                  Impor CSV / Excel
+                </button>
+              </div>
             </div>
 
-            {mode === 'manual' && (
-              <span className="text-[11px] font-medium text-[#596370]">
-                Pilih skenario demo di bawah atau isi manual
-              </span>
-            )}
-          </div>
-
-          {mode === 'manual' ? (
-            <form onSubmit={handleManualSubmit} noValidate className="space-y-4 p-5">
-              {/* Pilihan Skenario Aduan (Kasus Mudah vs Kasus Sulit) */}
-              <div className="rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-[13px] font-semibold text-[#111827]">
-                      Pilihan Skenario Aduan (Simulasi Demo)
-                    </h2>
-                    <p className="text-[11px] text-[#596370]">
-                      Pilih salah satu skenario untuk mengisi teks aduan otomatis. Teks tetap dapat
-                      diedit sebelum diproses.
-                    </p>
-                  </div>
-                  {selectedScenario && (
-                    <button
-                      type="button"
-                      disabled={!isOperator}
-                      onClick={handleResetManual}
-                      className="text-[11px] font-medium text-[#4B5563] underline-offset-2 hover:text-[#111827] hover:underline disabled:opacity-50"
-                    >
-                      Kosongkan
-                    </button>
-                  )}
-                </div>
-
-                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {DEMO_SCENARIOS.map((scenario) => {
-                    const isActive = selectedScenario === scenario.id;
-                    return (
-                      <button
-                        key={scenario.id}
-                        type="button"
-                        disabled={!isOperator}
-                        aria-pressed={isActive}
-                        onClick={() => handleSelectScenario(scenario)}
-                        className={`flex flex-col rounded-[8px] border p-3 text-left transition-colors duration-150 disabled:opacity-60 ${
-                          isActive
-                            ? scenario.activeClass
-                            : 'border-[#D9E0E8] bg-white hover:border-[#94A3B8] hover:bg-[#FAFBFC]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-display text-[13px] font-semibold text-[#111827]">
-                            {scenario.label}
-                          </span>
-                          <span
-                            className={`rounded-[4px] border px-1.5 py-0.5 text-[10px] font-semibold ${scenario.badgeClass}`}
-                          >
-                            {scenario.badge}
-                          </span>
-                        </div>
-                        <p className="mt-1.5 text-[11px] leading-relaxed text-[#4B5563]">
-                          {scenario.description}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+            {mode === 'manual' ? (
+              <form onSubmit={handleManualSubmit} noValidate className="space-y-4 p-5">
 
               {submitError && (
                 <div
@@ -725,17 +595,13 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
                 <p className="mt-2 text-[13px] font-semibold text-[#111827]">
                   Unggah berkas laporan (.csv atau .xlsx)
                 </p>
-                <p className="mx-auto mt-1 max-w-[60ch] text-[12px] text-[#4B5563]">
-                  Otomatis mengenali 10 variabel lintas kanal (<strong>Tanggal laporan</strong>,{' '}
-                  <strong>Isi laporan</strong>, ID tiket, Nama pelapor, Kategori, Lokasi kejadian,
-                  OPD/Instansi tujuan, Lampiran, Status, dan Riwayat). Maksimal{' '}
-                  <strong className="text-[#111827]">5 MB</strong> dan{' '}
-                  <strong className="text-[#111827]">2.000 baris</strong>.
+                <p className="mx-auto mt-1 text-[12px] text-[#4B5563]">
+                  Ukuran berkas maksimal <strong className="text-[#111827]">10 MB</strong>.
                 </p>
 
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   <label
-                    className={`inline-flex min-h-[40px] items-center gap-2 rounded-[6px] bg-[#163A5F] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#0F2A47] ${
+                    className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[6px] bg-[#163A5F] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#0F2A47] ${
                       !isOperator ? 'pointer-events-none opacity-55' : ''
                     }`}
                   >
@@ -749,24 +615,6 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
                       className="sr-only"
                     />
                   </label>
-
-                  <button
-                    type="button"
-                    disabled={!isOperator}
-                    onClick={handleLoadSampleBatch}
-                    className="min-h-[40px] rounded-[6px] border border-[#758394] bg-white px-3.5 py-2 text-[12px] font-medium text-[#111827] hover:bg-[#F4F6F9] disabled:opacity-55"
-                  >
-                    Muat contoh 4 kanal
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleDownloadTemplateCsv}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[6px] border border-[#D9E0E8] bg-white px-3.5 py-2 text-[12px] font-medium text-[#163A5F] hover:bg-[#EBF1F7]"
-                  >
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Unduh template CSV</span>
-                  </button>
                 </div>
               </div>
 
@@ -796,7 +644,11 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
                   {importSuccess.duplicateFlags > 0 && (
                     <p className="mt-1 text-[#065F46]">
                       {importSuccess.duplicateFlags} laporan ditandai memiliki indikasi kemiripan
-                      untuk ditinjau operator pada Antrean Validasi Masuk.
+                      untuk ditinjau operator pada halaman{' '}
+                      <Link to="/klasifikasi" className="font-semibold underline">
+                        Klasifikasi Aduan
+                      </Link>
+                      .
                     </p>
                   )}
                 </div>
@@ -850,10 +702,37 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
                       className="min-h-[38px] rounded-[6px] bg-[#163A5F] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#0F2A47] disabled:opacity-55"
                     >
                       {isImporting
-                        ? 'Mengimpor...'
+                        ? `Mengimpor... ${importProgress?.percent ?? 0}%`
                         : `Impor ${importValidation.validRows.length} baris valid`}
                     </button>
                   </div>
+
+                  {isImporting && importProgress && (
+                    <div
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={importProgress.percent}
+                      aria-label="Progres impor data aduan"
+                      className="rounded-[6px] border border-[#C7D8EA] bg-[#F4F8FC] p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[12px]">
+                        <span className="font-medium text-[#163A5F]">
+                          Memproses klasifikasi NLP &amp; menyimpan ke database...
+                        </span>
+                        <span className="font-mono-code font-semibold text-[#163A5F]">
+                          {importProgress.processed} / {importProgress.total} baris (
+                          {importProgress.percent}%)
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#DCE7F3]">
+                        <div
+                          className="h-full rounded-full bg-[#163A5F] transition-[width] duration-200 ease-out"
+                          style={{ width: `${Math.max(4, importProgress.percent)}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   {/* Pemetaan kolom otomatis lintas 4 kanal */}
                   {importValidation.columnMapping?.matched?.length > 0 && (
@@ -938,137 +817,6 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
             </div>
           )}
         </section>
-
-        {/* Right 5 cols: Antrean Validasi Masuk */}
-        <aside
-          aria-labelledby="validation-queue-heading"
-          className="lentera-panel flex flex-col overflow-hidden xl:col-span-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5EAF0] bg-[#F8FAFC] px-4 py-3.5">
-            <div>
-              <h2
-                id="validation-queue-heading"
-                className="font-display text-[14px] font-semibold text-[#111827]"
-              >
-                Antrean Validasi Masuk
-              </h2>
-              <p className="text-[11px] text-[#596370]">
-                Penandaan ID internal &amp; indikasi laporan ganda tanpa penggabungan otomatis
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5EAF0] bg-white px-4 py-2.5">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-pressed={queueFilter === 'all'}
-                onClick={() => setQueueFilter('all')}
-                className={`min-h-[30px] rounded-[4px] px-2.5 text-[12px] font-medium ${
-                  queueFilter === 'all'
-                    ? 'bg-[#EBF1F7] text-[#163A5F]'
-                    : 'text-[#4B5563] hover:bg-[#F4F6F9]'
-                }`}
-              >
-                Semua ({complaints.length})
-              </button>
-              <button
-                type="button"
-                aria-pressed={queueFilter === 'duplicates'}
-                onClick={() => setQueueFilter('duplicates')}
-                className={`min-h-[30px] rounded-[4px] px-2.5 text-[12px] font-medium ${
-                  queueFilter === 'duplicates'
-                    ? 'bg-[#FEF9EC] text-[#92400E]'
-                    : 'text-[#4B5563] hover:bg-[#F4F6F9]'
-                }`}
-              >
-                Duplikat ({duplicateCount})
-              </button>
-            </div>
-            <select
-              aria-label="Urutkan antrean masuk"
-              value={queueSort}
-              onChange={(e) => setQueueSort(e.target.value)}
-              className="min-h-[30px] rounded-[5px] border border-[#CBD5E1] bg-white px-2 text-[11px] font-medium text-[#111827]"
-            >
-              <option value="newest">Terbaru</option>
-              <option value="priority-desc">Prioritas: Tinggi → Rendah</option>
-              <option value="priority-asc">Prioritas: Rendah → Tinggi</option>
-            </select>
-          </div>
-
-          {queueItems.length === 0 ? (
-            <div className="p-6 text-center text-[12px] text-[#4B5563]">
-              Tidak ada laporan pada filter antrean ini.
-            </div>
-          ) : (
-            <>
-              <ul className="max-h-[540px] divide-y divide-[#EEF2F6] overflow-y-auto">
-                {queuePagination.paginatedItems.map((item) => (
-                <li key={item.id} className="p-4 hover:bg-[#F8FAFC]">
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectComplaint(item)}
-                      className="font-mono-code text-[12px] font-semibold text-[#163A5F] underline-offset-2 hover:underline"
-                    >
-                      {item.id}
-                    </button>
-                    <span className="text-[11px] text-[#596370]">
-                      {formatDateTimeId(item.reportedAt)}
-                    </span>
-                  </div>
-
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#4B5563]">
-                    <span className="font-medium text-[#111827]">{item.channel}</span>
-                    <span>·</span>
-                    <span>{item.schoolName || item.objectScope}</span>
-                  </div>
-
-                  <p className="mt-1.5 line-clamp-2 text-[12px] leading-relaxed text-[#4B5563]">
-                    {item.rawText}
-                  </p>
-
-                  {item.potentialDuplicateOf && (
-                    <div className="mt-2 rounded-[4px] border border-[#FDE68A] bg-[#FEF9EC] px-2 py-1 text-[11px] font-medium text-[#92400E]">
-                      Diduga mirip <span className="font-mono-code">{item.potentialDuplicateOf}</span>{' '}
-                      (perlu tinjauan operator, tidak digabung otomatis)
-                    </div>
-                  )}
-
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <ConfidenceTierBadge
-                        tier={item.confidenceTier}
-                        score={item.confidenceScore}
-                      />
-                      <PriorityBadge priority={item.priority} />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onSelectComplaint(item)}
-                      className="text-[12px] font-medium text-[#163A5F] underline-offset-2 hover:underline"
-                    >
-                      Tinjau
-                    </button>
-                  </div>
-                </li>
-              ))}
-              </ul>
-              <Pagination
-                page={queuePagination.page}
-                totalPages={queuePagination.totalPages}
-                totalItems={queuePagination.totalItems}
-                startIndex={queuePagination.startIndex}
-                endIndex={queuePagination.endIndex}
-                onPageChange={queuePagination.setPage}
-                itemLabel="aduan"
-                compact
-              />
-            </>
-          )}
-        </aside>
-          </div>
         </>
       )}
     </div>

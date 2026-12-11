@@ -1,30 +1,34 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Download, Printer } from 'lucide-react';
 import { SimulationBadge } from '../components/badges/StatusBadges';
+import { getLatestModelEvaluation, getModelFeedback } from '../services/lenteraApi';
 
-const SIMULATED_NLP_METRICS = {
-  macroF1: 0.874,
-  accuracy: 0.892,
-  precision: 0.881,
-  recall: 0.869,
+const FALLBACK_NLP_METRICS = {
+  modelVersion: 'TF-IDF (Word 1-2 + Char 3-5) + CalibratedLinearSVC',
+  trainSize: 3033,
+  testSize: 9500,
+  macroF1: 0.8949,
+  accuracy: 0.9001,
+  precision: 0.8947,
+  recall: 0.8958,
   confusionPairs: [
     {
-      actual: 'Pungutan Pendidikan',
-      predicted: 'Administrasi Pendidikan',
-      count: 6,
-      reason: 'Kesamaan kosakata terkait biaya berkas, legalisir, dan surat keterangan sekolah.',
+      actual: 'Pembelajaran',
+      predicted: 'Tenaga Pendidik',
+      count: 128,
+      reason: 'Irisan konteks antara keluhan proses belajar/materi dengan peran kehadiran guru.',
     },
     {
       actual: 'Tenaga Pendidik',
       predicted: 'Pembelajaran',
-      count: 5,
-      reason: 'Laporan keterlambatan guru sering bersamaan dengan keluhan jam pelajaran siswa.',
+      count: 105,
+      reason: 'Laporan jadwal mengajar dan pendampingan belajar beririsan dengan bidang kurikulum.',
     },
     {
-      actual: 'Bantuan Pendidikan',
-      predicted: 'Penerimaan Siswa',
-      count: 3,
-      reason: 'Jalur afirmasi SPMB memiliki kemiripan istilah dengan bantuan siswa kurang mampu.',
+      actual: 'Lainnya',
+      predicted: 'Bantuan Pendidikan',
+      count: 70,
+      reason: 'Pertanyaan informasi layanan umum sering menggunakan kosakata bantuan/persyaratan.',
     },
   ],
 };
@@ -33,6 +37,50 @@ export function EvaluationPage({ complaints, onSelectComplaint }) {
   const [activeTab, setActiveTab] = useState('service');
   const [period, setPeriod] = useState('2026');
   const [statusNotice, setStatusNotice] = useState('');
+  const [nlpMetrics, setNlpMetrics] = useState(FALLBACK_NLP_METRICS);
+  const [pendingFeedbackCount, setPendingFeedbackCount] = useState(0);
+  const [metricsLive, setMetricsLive] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      getLatestModelEvaluation().catch(() => null),
+      getModelFeedback().catch(() => null),
+    ]).then(([evalRes, fbRes]) => {
+      if (!active) return;
+      const ev = evalRes?.data;
+      if (ev) {
+        const topPairs = ev.confusionMatrix?.topConfusions;
+        setNlpMetrics({
+          modelVersion: ev.modelVersion || FALLBACK_NLP_METRICS.modelVersion,
+          trainSize: ev.trainSize ?? FALLBACK_NLP_METRICS.trainSize,
+          testSize: ev.testSize ?? FALLBACK_NLP_METRICS.testSize,
+          macroF1: Number(ev.macroF1 ?? FALLBACK_NLP_METRICS.macroF1),
+          accuracy: Number(ev.accuracy ?? FALLBACK_NLP_METRICS.accuracy),
+          precision: Number(ev.precisionMacro ?? FALLBACK_NLP_METRICS.precision),
+          recall: Number(ev.recallMacro ?? FALLBACK_NLP_METRICS.recall),
+          confusionPairs:
+            Array.isArray(topPairs) && topPairs.length > 0
+              ? topPairs.slice(0, 4).map((p) => ({
+                  actual: p.true || p.actual,
+                  predicted: p.pred || p.predicted,
+                  count: p.count,
+                  reason:
+                    p.reason ||
+                    `Irisan kosakata operasional antara ${p.true || p.actual} dan ${p.pred || p.predicted} pada data uji.`,
+                }))
+              : FALLBACK_NLP_METRICS.confusionPairs,
+        });
+        setMetricsLive(true);
+      }
+      if (fbRes?.meta && typeof fbRes.meta.pendingRetrainCount === 'number') {
+        setPendingFeedbackCount(fbRes.meta.pendingRetrainCount);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [complaints.length]);
 
   // 5 Indikator Kinerja Penanganan sesuai Proposal Hal. 18
   const kpi = useMemo(() => {
@@ -179,7 +227,11 @@ export function EvaluationPage({ complaints, onSelectComplaint }) {
   }, [complaints]);
 
   const handleExportCsv = () => {
-    const escapeCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const escapeCell = (val) => {
+      const raw = String(val ?? '');
+      const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const lines = [
       '# LAPORAN EVALUASI LENTERA - DATA SIMULASI (Bukan statistik aktual Pemkot Surabaya)',
       `# Periode: ${period} | Total Aduan: ${kpi.total} | Ditindaklanjuti: ${kpi.handled} | Belum Selesai: ${kpi.unresolved} | Rata-rata Respons: ${kpi.avgResponseHours.toFixed(1)} jam | Selesai Terverifikasi: ${kpi.verifiedPct}%`,
@@ -518,11 +570,14 @@ export function EvaluationPage({ complaints, onSelectComplaint }) {
       {activeTab === 'model' && (
         <div className="space-y-5">
           <div className="rounded-[8px] border border-[#FDE68A] bg-[#FEF9EC] px-4 py-3 text-[12px] text-[#92400E]">
-            <strong>Catatan Evaluasi Prototipe (DATA SIMULASI):</strong> Angka metrik berikut
-            merepresentasikan skema evaluasi model{' '}
+            <strong className="font-semibold">
+              {metricsLive ? 'Benchmark Uji Model Aktif (Tersinkron Backend MySQL):' : 'Catatan Evaluasi Model:'}
+            </strong>{' '}
+            Metrik di bawah adalah hasil pengujian independen model{' '}
             <span className="font-mono-code">TfidfVectorizer + CalibratedClassifierCV(LinearSVC)</span>{' '}
-            pada tahap simulasi prototipe dan akan diperbarui otomatis dari hasil pengujian data uji
-            independen saat backend Python aktif.
+            pada {nlpMetrics.testSize.toLocaleString('id-ID')} data uji sintetis (nilai baru berubah saat
+            model dilatih ulang), sedangkan panel kanan mencerminkan data aduan yang masuk secara
+            real-time.
           </div>
 
           <section
@@ -534,25 +589,27 @@ export function EvaluationPage({ complaints, onSelectComplaint }) {
                 Macro F1-Score (Fokus Utama)
               </div>
               <div className="font-mono-code mt-1.5 text-[28px] font-bold text-[#163A5F]">
-                {(SIMULATED_NLP_METRICS.macroF1 * 100).toFixed(1).replace('.', ',')}%
+                {(nlpMetrics.macroF1 * 100).toFixed(2).replace('.', ',')}%
               </div>
               <div className="mt-1 text-[11px] text-[#4B5563]">
-                Keseimbangan performa lintas 9 kategori
+                Keseimbangan lintas 9 kategori (n={nlpMetrics.testSize.toLocaleString('id-ID')})
               </div>
             </div>
 
             <div className="border-l border-[#E5EAF0] p-5 lg:border-l-0">
               <div className="text-[12px] font-medium text-[#4B5563]">Accuracy</div>
               <div className="font-mono-code mt-1.5 text-[28px] font-bold text-[#111827]">
-                {(SIMULATED_NLP_METRICS.accuracy * 100).toFixed(1).replace('.', ',')}%
+                {(nlpMetrics.accuracy * 100).toFixed(2).replace('.', ',')}%
               </div>
-              <div className="mt-1 text-[11px] text-[#596370]">Ketepatan prediksi keseluruhan</div>
+              <div className="mt-1 text-[11px] text-[#596370]">
+                {metricsLive ? 'Tersinkron otomatis dari backend' : 'Ketepatan prediksi keseluruhan'}
+              </div>
             </div>
 
             <div className="p-5">
               <div className="text-[12px] font-medium text-[#4B5563]">Precision</div>
               <div className="font-mono-code mt-1.5 text-[28px] font-bold text-[#111827]">
-                {(SIMULATED_NLP_METRICS.precision * 100).toFixed(1).replace('.', ',')}%
+                {(nlpMetrics.precision * 100).toFixed(2).replace('.', ',')}%
               </div>
               <div className="mt-1 text-[11px] text-[#596370]">Ketepatan label positif model</div>
             </div>
@@ -560,7 +617,7 @@ export function EvaluationPage({ complaints, onSelectComplaint }) {
             <div className="border-l border-[#E5EAF0] p-5 lg:border-l-0">
               <div className="text-[12px] font-medium text-[#4B5563]">Recall</div>
               <div className="font-mono-code mt-1.5 text-[28px] font-bold text-[#111827]">
-                {(SIMULATED_NLP_METRICS.recall * 100).toFixed(1).replace('.', ',')}%
+                {(nlpMetrics.recall * 100).toFixed(2).replace('.', ',')}%
               </div>
               <div className="mt-1 text-[11px] text-[#596370]">Cakupan deteksi kasus per kelas</div>
             </div>
@@ -584,7 +641,7 @@ export function EvaluationPage({ complaints, onSelectComplaint }) {
                 </p>
               </div>
               <ul className="divide-y divide-[#EEF2F6]">
-                {SIMULATED_NLP_METRICS.confusionPairs.map((pair) => (
+                {nlpMetrics.confusionPairs.map((pair) => (
                   <li key={`${pair.actual}-${pair.predicted}`} className="p-4 sm:px-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-[13px] font-semibold text-[#111827]">
@@ -637,7 +694,31 @@ export function EvaluationPage({ complaints, onSelectComplaint }) {
                   </strong>{' '}
                   dari{' '}
                   <strong className="font-mono-code text-[#111827]">{kpi.total}</strong> aduan
-                  simulasi telah dikonfirmasi oleh operator.
+                  telah dikonfirmasi oleh operator.
+                </p>
+              </div>
+
+              <div className="mt-3 rounded-[8px] border border-[#E5EAF0] bg-[#FAFBFC] p-4">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-[12px] font-medium text-[#4B5563]">
+                    Kesepakatan operator vs prediksi AI
+                  </span>
+                  <span className="font-mono-code text-[18px] font-bold text-[#0E6245]">
+                    {kpi.operatorVerifiedCls > 0
+                      ? `${Math.max(
+                          0,
+                          Math.round(
+                            ((kpi.operatorVerifiedCls - pendingFeedbackCount) /
+                              kpi.operatorVerifiedCls) *
+                              100
+                          )
+                        )}%`
+                      : '—'}
+                  </span>
+                </div>
+                <p className="mt-1 text-[12px] text-[#596370]">
+                  Persentase aduan masuk yang hasil klasifikasi AI-nya disetujui operator tanpa koreksi
+                  kategori ({pendingFeedbackCount} koreksi tercatat siap retrain).
                 </p>
               </div>
             </section>

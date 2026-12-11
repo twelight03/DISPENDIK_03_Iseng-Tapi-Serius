@@ -5,6 +5,8 @@ import {
   ClipboardCheck,
   Database,
   FileInput,
+  FileText,
+  History,
   LayoutDashboard,
   ListChecks,
   MapPin,
@@ -53,6 +55,7 @@ const PIMPINAN_NAV_GROUPS = [
     items: [
       { to: '/', label: 'Dashboard', icon: LayoutDashboard, ready: true },
       { to: '/pemetaan', label: 'Pemetaan Aduan', icon: MapPin, ready: true },
+      { to: '/semua-aduan', label: 'Daftar Aduan', icon: FileText, ready: true },
     ],
   },
   {
@@ -61,6 +64,7 @@ const PIMPINAN_NAV_GROUPS = [
       { to: '/monitoring', label: 'Monitoring Tindak Lanjut', icon: ClipboardCheck, ready: true },
       { to: '/evaluasi', label: 'Evaluasi & Laporan', icon: BarChart3, ready: true },
       { to: '/data-master', label: 'Data Master', icon: Database, ready: true },
+      { to: '/log-aktivitas', label: 'Log Aktivitas', icon: History, ready: true },
     ],
   },
 ];
@@ -253,7 +257,9 @@ export function AppShell({ complaints = [], onSelectComplaint, children }) {
 
   const unverifiedCount = useMemo(
     () =>
-      complaints.filter((item) => item.verificationStatus !== 'Terverifikasi Operator').length,
+      complaints.filter(
+        (item) => item.verificationStatus === 'Perlu Tinjauan' && item.status !== 'Selesai'
+      ).length,
     [complaints]
   );
 
@@ -460,7 +466,7 @@ export function AppShell({ complaints = [], onSelectComplaint, children }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+        <main className="w-full flex-1 px-4 py-4 sm:px-5 lg:px-6 lg:py-5">
           {children}
         </main>
       </div>

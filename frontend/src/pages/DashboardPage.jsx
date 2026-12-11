@@ -124,7 +124,7 @@ export function DashboardPage({
     const total = complaints.length;
     const unhandled = complaints.filter((c) => c.status === 'Belum Ditindaklanjuti').length;
     const unverified = complaints.filter(
-      (c) => c.verificationStatus !== 'Terverifikasi Operator'
+      (c) => c.verificationStatus === 'Perlu Tinjauan' && c.status !== 'Selesai'
     ).length;
     const inProgress = complaints.filter(
       (c) => c.status === 'Dalam Proses' || c.status === 'Menunggu Konfirmasi'
@@ -146,10 +146,34 @@ export function DashboardPage({
     };
   }, [complaints]);
 
+  const liveMonthlyTrend = useMemo(() => {
+    const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    if (complaints.length === 0) return monthlyTrend;
+    const buckets = MONTH_LABELS.map((month) => ({ month, total: 0, resolved: 0 }));
+    complaints.forEach((c) => {
+      if (!c.reportedAt) return;
+      const d = new Date(c.reportedAt);
+      if (Number.isNaN(d.getTime())) return;
+      const idx = d.getMonth();
+      if (idx >= 0 && idx < 12) {
+        buckets[idx].total += 1;
+        if (c.status === 'Selesai') {
+          buckets[idx].resolved += 1;
+        }
+      }
+    });
+    const hasAny = buckets.some((b) => b.total > 0);
+    return hasAny ? buckets : monthlyTrend;
+  }, [complaints, monthlyTrend]);
+
   const peakMonth = useMemo(() => {
-    if (!monthlyTrend.length) return null;
-    return monthlyTrend.reduce((best, cur) => (cur.total > best.total ? cur : best), monthlyTrend[0]);
-  }, [monthlyTrend]);
+    if (!liveMonthlyTrend.length) return null;
+    const best = liveMonthlyTrend.reduce(
+      (acc, cur) => (cur.total > acc.total ? cur : acc),
+      liveMonthlyTrend[0]
+    );
+    return best.total > 0 ? best : null;
+  }, [liveMonthlyTrend]);
 
   const urgentComplaints = useMemo(() => {
     return complaints
@@ -578,7 +602,7 @@ export function DashboardPage({
               <div className="mt-4 h-[230px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
-                    data={monthlyTrend}
+                    data={liveMonthlyTrend}
                     margin={{ top: 14, right: 12, left: -18, bottom: 0 }}
                   >
                     <defs>

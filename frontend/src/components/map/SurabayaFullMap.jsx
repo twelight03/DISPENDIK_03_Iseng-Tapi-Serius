@@ -1,13 +1,50 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 const SURABAYA_CENTER = [-7.258, 112.745];
 
 const PRIORITY_COLORS = {
   Tinggi: '#B42318',
-  Sedang: '#92400E',
+  Sedang: '#B45309',
   Rendah: '#0E6245',
 };
+
+function createSchoolLevelIcon(level, fillColor, size, isSelected) {
+  const stroke = isSelected ? '#163A5F' : '#FFFFFF';
+  const strokeWidth = isSelected ? 2.4 : 1.5;
+  const half = size / 2;
+  let shapeSvg = '';
+
+  if (level === 'SMP') {
+    // Persegi membulat untuk SMP
+    const inset = 2;
+    const w = size - inset * 2;
+    shapeSvg = `<rect x="${inset}" y="${inset}" width="${w}" height="${w}" rx="2.5" fill="${fillColor}" stroke="${stroke}" stroke-width="${strokeWidth}" />`;
+  } else if (level === 'SMA/SMK') {
+    // Segitiga untuk SMA/SMK
+    shapeSvg = `<polygon points="${half},1.5 ${size - 1.5},${size - 2} 1.5,${size - 2}" fill="${fillColor}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" />`;
+  } else {
+    // Lingkaran untuk SD (default)
+    shapeSvg = `<circle cx="${half}" cy="${half}" r="${half - 2}" fill="${fillColor}" stroke="${stroke}" stroke-width="${strokeWidth}" />`;
+  }
+
+  return L.divIcon({
+    className: 'lentera-level-marker',
+    html: `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="display:block;overflow:visible;">${shapeSvg}</svg>`,
+    iconSize: [size, size],
+    iconAnchor: [half, half],
+    popupAnchor: [0, -half],
+  });
+}
 
 function normalizeDistrictName(name) {
   return (name || '').trim().toLowerCase();
@@ -187,9 +224,9 @@ export function SurabayaFullMap({
         const popupEl = document.createElement('div');
         popupEl.className = 'min-w-[190px] text-[12px] text-[#111827]';
         popupEl.innerHTML = `
-          <div style="font-weight:600;font-size:13px;color:#111827;">Kec. ${cluster.district}</div>
-          <div style="margin-top:4px;color:#4B5563;"><strong>${cluster.count} aduan</strong> · ${cluster.schoolCount} sekolah terdampak</div>
-          <div style="margin-top:2px;font-size:11px;color:#596370;">Prioritas tinggi: ${cluster.highCount} kasus</div>
+          <div style="font-weight:600;font-size:13px;color:#111827;">Kec. ${escapeHtml(cluster.district)}</div>
+          <div style="margin-top:4px;color:#4B5563;"><strong>${Number(cluster.count) || 0} aduan</strong> · ${Number(cluster.schoolCount) || 0} sekolah terdampak</div>
+          <div style="margin-top:2px;font-size:11px;color:#596370;">Prioritas tinggi: ${Number(cluster.highCount) || 0} kasus</div>
         `;
 
         const filterBtn = document.createElement('button');
@@ -211,24 +248,21 @@ export function SurabayaFullMap({
     schools.forEach((school) => {
       const color = PRIORITY_COLORS[school.highestPriority] || '#163A5F';
       const isSelected = school.npsn === selectedNpsn;
-      const baseRadius = Math.min(7.5, 4.5 + (school.count - 1) * 0.9);
-      const radius = isSelected ? baseRadius + 2 : baseRadius;
+      const baseSize = Math.min(18, 12 + (school.count - 1) * 1.4);
+      const size = isSelected ? baseSize + 5 : baseSize;
 
-      const marker = L.circleMarker([school.lat, school.lng], {
-        radius,
-        color: isSelected ? '#163A5F' : '#FFFFFF',
-        weight: isSelected ? 2.5 : 1.5,
-        fillColor: color,
-        fillOpacity: 0.92,
+      const marker = L.marker([school.lat, school.lng], {
+        icon: createSchoolLevelIcon(school.level, color, size, isSelected),
+        zIndexOffset: isSelected ? 600 : school.highestPriority === 'Tinggi' ? 200 : 0,
       });
 
       const popupEl = document.createElement('div');
       popupEl.className = 'min-w-[220px] text-[12px] text-[#111827]';
       popupEl.innerHTML = `
-        <div style="font-weight:600;font-size:13px;color:#111827;">${school.schoolName}</div>
-        <div style="margin-top:2px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#4B5563;">NPSN ${school.npsn} · ${school.level || 'Sekolah'}</div>
-        <div style="margin-top:4px;color:#4B5563;">Kec. ${school.kecamatan} · <strong>${school.count} aduan</strong>${school.count >= 2 ? ' (pola berulang)' : ''}</div>
-        <div style="margin-top:2px;font-size:11px;color:#596370;">Koordinat: ${school.coordinateStatus}</div>
+        <div style="font-weight:600;font-size:13px;color:#111827;">${escapeHtml(school.schoolName)}</div>
+        <div style="margin-top:2px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#4B5563;">NPSN ${escapeHtml(school.npsn)} · ${escapeHtml(school.level || 'Sekolah')}</div>
+        <div style="margin-top:4px;color:#4B5563;">Kec. ${escapeHtml(school.kecamatan)} · <strong>${Number(school.count) || 0} aduan</strong>${school.count >= 2 ? ' (pola berulang)' : ''}</div>
+        <div style="margin-top:2px;font-size:11px;color:#596370;">Koordinat: ${escapeHtml(school.coordinateStatus)}</div>
       `;
 
       const actionBtn = document.createElement('button');

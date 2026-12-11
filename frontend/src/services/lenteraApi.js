@@ -5,10 +5,19 @@ import { validateStatusTransition } from '../utils/statusTransition';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
+function getActiveRoleHeader() {
+  try {
+    return window.sessionStorage.getItem('lentera_role') || 'operator';
+  } catch {
+    return 'operator';
+  }
+}
+
 async function fetchJson(path, options = {}) {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     headers: {
       'Content-Type': 'application/json',
+      'X-Lentera-Role': getActiveRoleHeader(),
       ...(options.headers || {}),
     },
     ...options,
@@ -24,8 +33,9 @@ async function fetchJson(path, options = {}) {
 export async function getComplaints(filters = {}) {
   if (API_BASE_URL) {
     const params = new URLSearchParams();
+    params.set('limit', String(filters.limit || 2000));
     Object.entries(filters).forEach(([key, value]) => {
-      if (value) params.set(key, value);
+      if (value && key !== 'limit') params.set(key, value);
     });
     const query = params.toString();
     return fetchJson(`/complaints${query ? `?${query}` : ''}`);
@@ -289,4 +299,75 @@ export async function getEvaluationSummary(period = '2026') {
     },
     error: null,
   };
+}
+
+export async function getLatestModelEvaluation() {
+  if (API_BASE_URL) {
+    return fetchJson('/evaluation/latest');
+  }
+  return { data: null, meta: {}, error: null };
+}
+
+export async function getModelFeedback() {
+  if (API_BASE_URL) {
+    return fetchJson('/evaluation/feedback');
+  }
+  return { data: [], meta: { pendingRetrainCount: 0 }, error: null };
+}
+
+export async function getAuditLogs(params = {}) {
+  if (API_BASE_URL) {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        qs.set(k, String(v));
+      }
+    });
+    const query = qs.toString();
+    return fetchJson(`/audit/logs${query ? `?${query}` : ''}`);
+  }
+  return { data: [], meta: { page: 1, limit: 25, total: 0 }, error: null };
+}
+
+export function getAuditLogsCsvUrl(params = {}) {
+  if (!API_BASE_URL) return '';
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && String(v).trim() !== '') {
+      qs.set(k, String(v));
+    }
+  });
+  const query = qs.toString();
+  return `${API_BASE_URL}/audit/logs/export/csv${query ? `?${query}` : ''}`;
+}
+
+export function getComplaintsExportUrl(format = 'csv', params = {}) {
+  if (!API_BASE_URL) return '';
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (Array.isArray(v) && v.length > 0) {
+      qs.set(k, v.join(','));
+    } else if (v !== undefined && v !== null && String(v).trim() !== '') {
+      qs.set(k, String(v));
+    }
+  });
+  const query = qs.toString();
+  const ext = format === 'xlsx' ? 'xlsx' : 'csv';
+  return `${API_BASE_URL}/complaints/export/${ext}${query ? `?${query}` : ''}`;
+}
+
+export async function purgeCompletedComplaints(payload = {}) {
+  if (!API_BASE_URL) return { data: { deletedCount: 0 }, meta: {}, error: null };
+  return fetchJson('/complaints/purge', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function purgeAuditLogs(payload) {
+  if (!API_BASE_URL) return { data: { deletedCount: 0 }, meta: {}, error: null };
+  return fetchJson('/audit/logs/purge', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }

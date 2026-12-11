@@ -13,6 +13,7 @@ import {
   SimulationBadge,
 } from '../components/badges/StatusBadges';
 import { Pagination, usePagination } from '../components/common/Pagination';
+import { DuplicateComparisonBox } from '../components/DuplicateComparisonBox';
 import { NlpDisclosurePanel } from '../components/nlp/NlpDisclosurePanel';
 
 const VERIFICATION_STYLES = {
@@ -65,6 +66,7 @@ function getVerificationReasons(complaint) {
 export function ClassificationPage({ complaints, onUpdateComplaint }) {
   const { isOperator } = useRole();
   const [queueTab, setQueueTab] = useState('unverified');
+  const [dupCategoryFilter, setDupCategoryFilter] = useState('all');
   const [queueSort, setQueueSort] = useState('confidence-asc');
   const [selectedId, setSelectedId] = useState(null);
 
@@ -78,20 +80,65 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
   const [saveMessage, setSaveMessage] = useState(null);
   const [saveError, setSaveError] = useState(null);
 
+  const duplicateLinkedIds = useMemo(() => {
+    const set = new Set();
+    complaints.forEach((c) => {
+      if (c.potentialDuplicateOf) {
+        set.add(c.id);
+        set.add(c.potentialDuplicateOf);
+      }
+    });
+    return set;
+  }, [complaints]);
+
+  const complaintById = useMemo(() => {
+    const map = new Map();
+    complaints.forEach((c) => map.set(c.id, c));
+    return map;
+  }, [complaints]);
+
+  const duplicateCategories = useMemo(() => {
+    const cats = new Set();
+    complaints.forEach((c) => {
+      if (duplicateLinkedIds.has(c.id) && c.category) {
+        cats.add(c.category);
+      }
+    });
+    return Array.from(cats).sort();
+  }, [complaints, duplicateLinkedIds]);
+
   const counts = useMemo(() => {
     const unverified = complaints.filter(
-      (c) => c.verificationStatus !== 'Terverifikasi Operator'
+      (c) => c.verificationStatus === 'Perlu Tinjauan' && c.status !== 'Selesai'
     ).length;
-    const lowMedium = complaints.filter((c) => c.confidenceScore < 0.8).length;
-    return { unverified, lowMedium, all: complaints.length };
-  }, [complaints]);
+    const lowMedium = complaints.filter(
+      (c) =>
+        c.confidenceScore < 0.8 &&
+        c.verificationStatus !== 'Terverifikasi Operator' &&
+        c.status !== 'Selesai'
+    ).length;
+    const duplicates = complaints.filter((c) => duplicateLinkedIds.has(c.id)).length;
+    return { unverified, lowMedium, duplicates, all: complaints.length };
+  }, [complaints, duplicateLinkedIds]);
 
   const queueItems = useMemo(() => {
     let list = [...complaints];
     if (queueTab === 'unverified') {
-      list = list.filter((c) => c.verificationStatus !== 'Terverifikasi Operator');
+      list = list.filter(
+        (c) => c.verificationStatus === 'Perlu Tinjauan' && c.status !== 'Selesai'
+      );
     } else if (queueTab === 'lowMedium') {
-      list = list.filter((c) => c.confidenceScore < 0.8);
+      list = list.filter(
+        (c) =>
+          c.confidenceScore < 0.8 &&
+          c.verificationStatus !== 'Terverifikasi Operator' &&
+          c.status !== 'Selesai'
+      );
+    } else if (queueTab === 'duplicates') {
+      list = list.filter((c) => duplicateLinkedIds.has(c.id));
+      if (dupCategoryFilter !== 'all') {
+        list = list.filter((c) => c.category === dupCategoryFilter);
+      }
     }
     if (queueSort === 'priority-desc') {
       return list.sort((a, b) => (b.priorityScore ?? 0) - (a.priorityScore ?? 0));
@@ -101,7 +148,7 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
     }
     // Urutkan keyakinan terendah di atas agar kasus yang paling butuh koreksi tampil pertama
     return list.sort((a, b) => a.confidenceScore - b.confidenceScore);
-  }, [complaints, queueTab, queueSort]);
+  }, [complaints, queueTab, dupCategoryFilter, queueSort, duplicateLinkedIds]);
 
   const queuePagination = usePagination(queueItems, 10);
 
@@ -243,27 +290,27 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
           <div
             role="tablist"
             aria-label="Filter antrean klasifikasi"
-            className="grid grid-cols-3 border-b border-[#E5EAF0] bg-[#F8FAFC] p-1"
+            className="grid grid-cols-2 gap-1 border-b border-[#E5EAF0] bg-[#F8FAFC] p-1 sm:grid-cols-4 lg:grid-cols-2"
           >
             <button
               type="button"
               role="tab"
               aria-selected={queueTab === 'unverified'}
               onClick={() => setQueueTab('unverified')}
-              className={`min-h-[36px] rounded-[6px] px-2 text-[11px] font-medium transition-colors duration-150 ${
+              className={`min-h-[34px] rounded-[6px] px-2 text-[11px] font-medium transition-colors duration-150 ${
                 queueTab === 'unverified'
                   ? 'bg-white text-[#163A5F] shadow-xs'
                   : 'text-[#4B5563] hover:text-[#111827]'
               }`}
             >
-              Perlu verifikasi ({counts.unverified})
+              Perlu tinjauan ({counts.unverified})
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={queueTab === 'lowMedium'}
               onClick={() => setQueueTab('lowMedium')}
-              className={`min-h-[36px] rounded-[6px] px-2 text-[11px] font-medium transition-colors duration-150 ${
+              className={`min-h-[34px] rounded-[6px] px-2 text-[11px] font-medium transition-colors duration-150 ${
                 queueTab === 'lowMedium'
                   ? 'bg-white text-[#92400E] shadow-xs'
                   : 'text-[#4B5563] hover:text-[#111827]'
@@ -274,9 +321,25 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
             <button
               type="button"
               role="tab"
+              aria-selected={queueTab === 'duplicates'}
+              onClick={() => {
+                setQueueTab('duplicates');
+                setDupCategoryFilter('all');
+              }}
+              className={`min-h-[34px] rounded-[6px] px-2 text-[11px] font-medium transition-colors duration-150 ${
+                queueTab === 'duplicates'
+                  ? 'bg-[#FEF9EC] text-[#92400E] shadow-xs ring-1 ring-[#FDE68A]'
+                  : 'text-[#4B5563] hover:text-[#111827]'
+              }`}
+            >
+              Duplikat ({counts.duplicates})
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={queueTab === 'all'}
               onClick={() => setQueueTab('all')}
-              className={`min-h-[36px] rounded-[6px] px-2 text-[11px] font-medium transition-colors duration-150 ${
+              className={`min-h-[34px] rounded-[6px] px-2 text-[11px] font-medium transition-colors duration-150 ${
                 queueTab === 'all'
                   ? 'bg-white text-[#163A5F] shadow-xs'
                   : 'text-[#4B5563] hover:text-[#111827]'
@@ -285,6 +348,37 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
               Semua ({counts.all})
             </button>
           </div>
+
+          {queueTab === 'duplicates' && duplicateCategories.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E5EAF0] bg-[#FEFCE8]/60 px-3 py-2">
+              <span className="text-[10px] font-semibold text-[#92400E]">Kategori:</span>
+              <button
+                type="button"
+                onClick={() => setDupCategoryFilter('all')}
+                className={`rounded-[4px] px-2 py-0.5 text-[10px] font-medium ${
+                  dupCategoryFilter === 'all'
+                    ? 'bg-[#92400E] text-white'
+                    : 'border border-[#FDE68A] bg-white text-[#92400E]'
+                }`}
+              >
+                Semua
+              </button>
+              {duplicateCategories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setDupCategoryFilter(cat)}
+                  className={`rounded-[4px] px-2 py-0.5 text-[10px] font-medium ${
+                    dupCategoryFilter === cat
+                      ? 'bg-[#163A5F] text-white'
+                      : 'border border-[#D9E0E8] bg-white text-[#334155]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="flex items-center justify-between gap-2 border-b border-[#E5EAF0] bg-white px-3 py-2">
             <label
@@ -356,7 +450,7 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
                       <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[#4B5563]">
                         {item.rawText}
                       </p>
-                      <div className="mt-2 flex items-center justify-between gap-2">
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
                         <span
                           className={`inline-flex items-center rounded-[4px] border px-1.5 py-0.5 text-[10px] font-medium ${
                             VERIFICATION_STYLES[item.verificationStatus] ||
@@ -365,6 +459,25 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
                         >
                           {item.verificationStatus}
                         </span>
+                        {duplicateLinkedIds.has(item.id) && (() => {
+                          const partner = item.potentialDuplicateOf
+                            ? complaintById.get(item.potentialDuplicateOf)
+                            : complaints.find((c) => c.potentialDuplicateOf === item.id);
+                          const isDiffCat = partner && partner.category !== item.category;
+                          return (
+                            <span
+                              className={`inline-flex items-center rounded-[4px] border px-1.5 py-0.5 text-[10px] font-semibold ${
+                                isDiffCat
+                                  ? 'border-[#C7D2FE] bg-[#EEF2FF] text-[#3730A3]'
+                                  : 'border-[#FDE68A] bg-[#FEF9EC] text-[#92400E]'
+                              }`}
+                            >
+                              {isDiffCat
+                                ? `Mirip (Beda kategori)`
+                                : `Mirip ${item.potentialDuplicateOf || 'aduan lain'}`}
+                            </span>
+                          );
+                        })()}
                       </div>
                     </button>
                   </li>
@@ -435,6 +548,18 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
                     <span>{saveError}</span>
                   </div>
                 )}
+
+                <DuplicateComparisonBox
+                  complaint={selectedComplaint}
+                  allComplaints={complaints}
+                  onOpenComplaint={(target) => {
+                    if (!queueItems.some((item) => item.id === target.id)) {
+                      setQueueTab('all');
+                    }
+                    setSelectedId(target.id);
+                    setSaveMessage(null);
+                  }}
+                />
 
                 {verificationReasons.length > 0 && (
                   <div

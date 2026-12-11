@@ -1,211 +1,41 @@
-# Database Schema: Skema Basis Data MySQL LENTERA
+# Database Schema: Skema Basis Data MySQL LENTERA (Bahasa Indonesia)
 
-Dokumen ini mendefinisikan struktur tabel **MySQL 8.0** untuk sistem **LENTERA**, termasuk pemetaan 10 variabel yang berbeda-beda dari 4 platform pengaduan (`WargaKu`, `SP4N-LAPOR!`, `Hotline Lapor Cak Eri`, dan `Pengaduan Sahabat Dispendik`) ke dalam satu skema kanonik tanpa kehilangan data sumber.
+Dokumen ini mendefinisikan struktur **8 tabel MySQL / MariaDB (`lentera_db`)** untuk sistem **LENTERA** dengan seluruh **nama tabel dan nama kolom berbahasa Indonesia**. Skrip SQL siap impor ke XAMPP/phpMyAdmin tersedia di `backend/schema.sql`.
 
-## 1. Pemetaan 10 Variabel Lintas 4 Platform
+> **Kompatibilitas API:** Meskipun tabel dan kolom MySQL menggunakan Bahasa Indonesia, lapisan skema Pydantic pada FastAPI melakukan serialisasi respons JSON tetap mengikuti kontrak `camelCase` pada `docs/DATA_CONTRACT.md` sehingga frontend React tetap 100% kompatibel.
 
-Berdasarkan identifikasi dokumentasi publik dan mekanisme tiap kanal *(bukan konfirmasi akses database internal instansi)*, ketersediaan variabel bervariasi antarplatform:
+## 1. Daftar 8 Tabel Inti
 
-| Variabel Asal | WargaKu | SP4N-LAPOR! | Hotline Lapor Cak Eri | Sahabat Dispendik | Kolom Target di `complaints` |
-|---|---|---|---|---|---|
-| **ID laporan/tiket** | Ada | Perlu cek | Perlu cek | Perlu cek | `original_channel_id` (`NULL` bila tidak ada) |
-| **Nama pelapor** | Ada | Ada / Anonim | Profil WA | Bergantung kanal | `reporter_name` (`NULL` / `"Anonim"`, dilindungi privasi) |
-| **Tanggal laporan** | Ada | Ada | Pesan WA | Ada pada komunikasi | `reported_at` (**WAJIB**, dinormalisasi ke `DATETIME` WIB) |
-| **Isi laporan** | Ada | Ada | Ada | Ada | `raw_text` (**WAJIB**, disimpan utuh) |
-| **Kategori** | Ada | Ada | Belum pasti | Belum pasti | `source_category` (`NULL`; dipisah dari `category` hasil NLP LENTERA) |
-| **Lokasi kejadian** | Ada / filter | Ada | Dalam pesan | Dalam pesan | `source_location_text` (`NULL`; dipakai sebagai sinyal bantu NER) |
-| **Instansi tujuan** | OPD tujuan | Ada | Belum pasti | Bergantung kanal | `source_target_agency` (`NULL`; sinyal bantu `cross_agency`) |
-| **Lampiran** | Perlu cek | Ada | Bisa dikirim | Bergantung kanal | `attachments_json` (`JSON NULL`, daftar nama/URL lampiran) |
-| **Status penanganan** | Ada | Ada | Belum pasti | Belum pasti | `source_status` (`NULL`; dipisah dari `status` internal LENTERA) |
-| **Riwayat tindak lanjut** | Ada | Ada | Percakapan | Percakapan | Tabel `complaint_histories` + salinan asal di `raw_payload` (`JSON`) |
+| No. | Nama Tabel | Fungsi Utama | Primary Key |
+|---:|---|---|---|
+| 1 | `sekolah` | Master satuan pendidikan Kota Surabaya (offline-first, hasil sync Kemendikdasmen) | `npsn` |
+| 2 | `unit_penanggung_jawab` | Master unit/bidang penanganan Dispendik (CRUD Pimpinan) | `id` |
+| 3 | `kecamatan` | Master 31 kecamatan Kota Surabaya + kode BPS (CRUD Pimpinan) | `id` |
+| 4 | `kategori` | Master 9 kategori & subkategori dinamis (CRUD Pimpinan, sinkron ke `ml/data/categories_registry.json`) | `id` |
+| 5 | `pengguna` | Akun pengguna & RBAC (`Operator` dan `Pimpinan`) | `id` |
+| 6 | `aduan` | Tabel utama aduan lintas 4 kanal + hasil ML + status tindak lanjut + *optimistic locking* (`versi`) | `id` (`AD-2026-XXXX`) |
+| 7 | `riwayat_aduan` | Log audit kronologis *append-only* (verifikasi, *human override*, perubahan status, selesai) | `id` (`BIGINT`) |
+| 8 | `evaluasi_model` | Log hasil evaluasi dan *retraining* model NLP/ML | `id` |
+| 9 | `tindak_lanjut` | Catatan tindakan lapangan, petugas, unit, dan hasil penanganan per aduan | `id` (`BIGINT`) |
+| 10 | `feedback_model` | Koreksi hasil klasifikasi ML oleh operator (`sudah_dilatih`) untuk *active learning* / retrain | `id` (`BIGINT`) |
+| 11 | `log_aktivitas` | Audit trail global *append-only* seluruh aktivitas (login, verifikasi, tindak lanjut, ekspor, data master) siap cetak | `id` (`BIGINT`) |
 
-**Aturan Desain Kunci:**
-- Hanya **`channel`**, **`reported_at`**, dan **`raw_text`** yang wajib (`NOT NULL`) untuk seluruh kanal.
-- Seluruh 7 variabel lain yang ketersediaannya bergantung pada kanal bersifat `NULL` (opsional) di kolom terstruktur, sekaligus salinan atribut mentah per platform tetap disimpan utuh di kolom `raw_payload` (`JSON`).
-- **Privasi Pelapor**: `reporter_name` tidak pernah digunakan sebagai fitur NLP/ML dan tidak disertakan dalam ekspor ringkasan publik.
+## 2. Aturan Desain Kunci
 
----
+1. **Standardisasi 4 Kanal:** Hanya `kanal`, `tanggal_lapor`, dan `teks_asli` yang wajib (`NOT NULL`). Variabel spesifik kanal (`id_kanal_asal`, `nama_pelapor`, `kategori_asal`, `lokasi_asal`, `instansi_tujuan_asal`, `status_asal`, `lampiran_json`) bersifat opsional (`NULL`), sementara seluruh payload mentah disimpan pada `payload_mentah_json`.
+2. **Privasi PII:** `teks_tersensor` menyimpan versi teks yang PII-nya sudah dimasking (`[SENSOR_NIK]`, `[SENSOR_HP]`, `[SENSOR_EMAIL]`) untuk digunakan pada log audit dan ekspor publik.
+3. **Output ML Lengkap:** `aduan` menyimpan `daftar_kategori_json` (mendukung 3+ isu), `alasan_verifikasi_json`, `kandidat_sekolah_json` (untuk disambiguasi operator mis. `SDN Wonokusumo I–VI`), `multi_sekolah_json`, `konflik_kecamatan_json`, `potensi_duplikat_dari` + `kemiripan_duplikat` (flag saja tanpa *auto-merge*), dan `jejak_nlp_json`.
+4. **Concurrency Control:** Kolom `versi` (`INT DEFAULT 1`) di tabel `aduan` digunakan untuk **Optimistic Locking** agar dua operator tidak saling menimpa perubahan pada aduan yang sama (HTTP `409 Conflict`).
+5. **RBAC 2 Peran:** Kolom `peran` pada tabel `pengguna` hanya memiliki 2 nilai resmi sesuai PRD: `ENUM('Operator', 'Pimpinan')`.
 
-## 2. Daftar Tabel MySQL (6 Tabel Inti)
+## 3. Relasi Entitas
 
-### A. Tabel `schools` (Master Satuan Pendidikan Kemendikdasmen)
-Disinkronkan secara berkala dari unduhan resmi **Portal Data Kemendikdasmen - Data Induk Satuan Pendidikan** (`CSV`/`XLSX`/`JSON`).
+- `sekolah (1) <--- (0..N) aduan` melalui `aduan.npsn` (`ON DELETE SET NULL`, nullable agar sekolah fiktif/belum teridentifikasi tetap tersimpan tanpa masuk peta).
+- `aduan (1) <--- (1..N) riwayat_aduan` melalui `riwayat_aduan.id_aduan` (*append-only*, tidak menyediakan endpoint ubah/hapus riwayat).
+- `aduan (0..1) <--- (0..N) aduan` melalui `aduan.potensi_duplikat_dari` (penanda tinjauan duplikasi tanpa penggabungan otomatis).
+- `unit_penanggung_jawab (1) <--- (0..N) pengguna` melalui `pengguna.id_unit` (opsional, untuk memetakan operator ke bidang terkait).
 
-```sql
-CREATE TABLE schools (
-  npsn                VARCHAR(16)  PRIMARY KEY,
-  school_name         VARCHAR(180) NOT NULL,
-  aliases_json        JSON         NOT NULL,       -- variasi nama, mis. ["smpn 2 sby", "spendabaya"]
-  status_sekolah      ENUM('Negeri', 'Swasta') NOT NULL,
-  level               VARCHAR(16)  NOT NULL,       -- SD, SMP, SMA/SMK, PAUD
-  kabupaten_kota      VARCHAR(80)  NOT NULL DEFAULT 'Kota Surabaya',
-  kecamatan           VARCHAR(80)  NOT NULL,
-  kelurahan           VARCHAR(80)  NULL,
-  address             VARCHAR(255) NULL,
-  lat                 DECIMAL(10, 6) NULL,
-  lng                 DECIMAL(10, 6) NULL,
-  source              VARCHAR(160) NOT NULL DEFAULT 'Portal Data Kemendikdasmen - Data Induk Satuan Pendidikan',
-  coordinate_source   VARCHAR(160) NULL,
-  last_verified_at    DATETIME     NULL,
-  verification_status ENUM('Terverifikasi', 'Perlu Verifikasi Koordinat') NOT NULL DEFAULT 'Perlu Verifikasi Koordinat',
-  created_at          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_schools_kecamatan (kecamatan),
-  INDEX idx_schools_level (level)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-```
+## 4. Cara Impor Cepat ke XAMPP (phpMyAdmin)
 
-### B. Tabel `complaints` (Objek Aduan Kanonik Lintas 4 Kanal)
-
-```sql
-CREATE TABLE complaints (
-  id                       VARCHAR(24)  PRIMARY KEY, -- AD-2026-0912
-  original_channel_id      VARCHAR(64)  NULL,
-  channel                  ENUM(
-                             'WargaKu',
-                             'SP4N-LAPOR!',
-                             'Hotline Lapor Cak Eri',
-                             'Pengaduan Sahabat Dispendik'
-                           ) NOT NULL,
-  reported_at              DATETIME     NOT NULL,
-  raw_text                 TEXT         NOT NULL,    -- teks asli pelapor, tidak pernah ditimpa
-
-  -- Atribut opsional bawaan kanal asal (menampung perbedaan 4 platform)
-  reporter_name            VARCHAR(120) NULL,
-  source_category          VARCHAR(120) NULL,
-  source_location_text     VARCHAR(255) NULL,
-  source_target_agency     VARCHAR(160) NULL,
-  source_status            VARCHAR(80)  NULL,
-  attachments_json         JSON         NULL,
-  raw_payload              JSON         NULL,        -- salinan penuh kolom/percakapan mentah kanal
-
-  -- Hasil klasifikasi NLP & verifikasi operator
-  category                 VARCHAR(80)  NOT NULL,
-  subcategory              VARCHAR(100) NOT NULL,
-  confidence_score         DECIMAL(5, 4) NOT NULL,   -- 0.0000 - 1.0000 (terkalibrasi sigmoid)
-  confidence_tier          ENUM('Tinggi', 'Sedang', 'Rendah') NOT NULL,
-  verification_status      ENUM(
-                             'Menunggu Verifikasi',
-                             'Terverifikasi Operator',
-                             'Perlu Tinjauan'
-                           ) NOT NULL DEFAULT 'Menunggu Verifikasi',
-
-  -- Identifikasi objek & pemetaan spasial
-  object_scope             ENUM(
-                             'Sekolah Spesifik',
-                             'Beberapa Sekolah',
-                             'Tingkat Wilayah',
-                             'Tingkat Kota atau Kebijakan',
-                             'Instansi atau Layanan',
-                             'Belum Teridentifikasi'
-                           ) NOT NULL DEFAULT 'Belum Teridentifikasi',
-  npsn                     VARCHAR(16)  NULL,
-  kecamatan                VARCHAR(80)  NULL,
-  kelurahan                VARCHAR(80)  NULL,
-  lat                      DECIMAL(10, 6) NULL,
-  lng                      DECIMAL(10, 6) NULL,
-
-  -- Prioritas & kewenangan
-  priority                 ENUM('Tinggi', 'Sedang', 'Rendah') NOT NULL,
-  priority_score           DECIMAL(5, 2) NOT NULL,
-  cross_agency             BOOLEAN      NOT NULL DEFAULT FALSE,
-  priority_breakdown_json  JSON         NOT NULL,
-
-  -- Tindak lanjut, SLA, duplikasi, & completion gate
-  status                   ENUM(
-                             'Belum Ditindaklanjuti',
-                             'Dalam Proses',
-                             'Menunggu Konfirmasi',
-                             'Selesai'
-                           ) NOT NULL DEFAULT 'Belum Ditindaklanjuti',
-  assigned_unit            VARCHAR(120) NULL,
-  response_hours           DECIMAL(6, 2) NULL,
-  potential_duplicate_of   VARCHAR(24)  NULL,        -- penanda tinjauan, bukan penggabungan otomatis
-  completion_verified      BOOLEAN      NOT NULL DEFAULT FALSE,
-  completion_note          TEXT         NULL,
-  completion_verified_by   VARCHAR(120) NULL,
-  completion_verified_at   DATETIME     NULL,
-
-  -- Jejak transparan NLP (untuk panel lipat <details>)
-  nlp_trace_json           JSON         NULL,
-
-  is_simulation            BOOLEAN      NOT NULL DEFAULT TRUE,
-  created_at               DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at               DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-
-  CONSTRAINT fk_complaints_school FOREIGN KEY (npsn) REFERENCES schools(npsn) ON DELETE SET NULL,
-  CONSTRAINT fk_complaints_dup FOREIGN KEY (potential_duplicate_of) REFERENCES complaints(id) ON DELETE SET NULL,
-  INDEX idx_complaints_status (status),
-  INDEX idx_complaints_category (category),
-  INDEX idx_complaints_priority (priority, priority_score),
-  INDEX idx_complaints_kecamatan (kecamatan),
-  INDEX idx_complaints_reported_at (reported_at),
-  INDEX idx_complaints_verification (verification_status, confidence_score)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-```
-
-### C. Tabel `complaint_histories` (Riwayat Audit Kronologis)
-
-```sql
-CREATE TABLE complaint_histories (
-  id            BIGINT AUTO_INCREMENT PRIMARY KEY,
-  complaint_id  VARCHAR(24)  NOT NULL,
-  event_time    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  actor         VARCHAR(120) NOT NULL,
-  action        TEXT         NOT NULL,
-  CONSTRAINT fk_history_complaint FOREIGN KEY (complaint_id) REFERENCES complaints(id) ON DELETE CASCADE,
-  INDEX idx_history_complaint (complaint_id, event_time)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-```
-
-### D. Tabel `responsible_units` (Data Master Unit Penanggung Jawab - CRUD Pimpinan)
-
-```sql
-CREATE TABLE responsible_units (
-  id          INT AUTO_INCREMENT PRIMARY KEY,
-  name        VARCHAR(120) NOT NULL UNIQUE,
-  is_active   BOOLEAN      NOT NULL DEFAULT TRUE,
-  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-```
-
-### E. Tabel `districts` (Data Master 31 Kecamatan Surabaya - CRUD Pimpinan)
-
-```sql
-CREATE TABLE districts (
-  id              INT AUTO_INCREMENT PRIMARY KEY,
-  name            VARCHAR(80) NOT NULL UNIQUE,
-  bps_code        VARCHAR(16) NULL,           -- kode BPS 3578xxx untuk sinkronisasi GeoJSON
-  has_geojson     BOOLEAN     NOT NULL DEFAULT FALSE,
-  is_active       BOOLEAN     NOT NULL DEFAULT TRUE,
-  created_at      DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at      DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-```
-
-### F. Tabel `model_evaluations` (Log Evaluasi Model NLP/ML)
-
-```sql
-CREATE TABLE model_evaluations (
-  id                     INT AUTO_INCREMENT PRIMARY KEY,
-  model_version          VARCHAR(64)   NOT NULL,
-  calibration_method     VARCHAR(64)   NOT NULL DEFAULT 'CalibratedClassifierCV (sigmoid)',
-  train_size             INT           NOT NULL,
-  test_size              INT           NOT NULL,
-  macro_f1               DECIMAL(5, 4) NOT NULL,
-  accuracy               DECIMAL(5, 4) NOT NULL,
-  precision_macro        DECIMAL(5, 4) NOT NULL,
-  recall_macro           DECIMAL(5, 4) NOT NULL,
-  confusion_matrix_json  JSON          NOT NULL,
-  is_simulation          BOOLEAN       NOT NULL DEFAULT TRUE,
-  evaluated_at           DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-```
-
-## 3. Relasi Entitas Ringkas
-
-- `schools (1) <--- (0..N) complaints` melalui `complaints.npsn` (`nullable` agar aduan non-sekolah tetap tersimpan di kelompok *Belum terpetakan*).
-- `complaints (1) <--- (1..N) complaint_histories` untuk seluruh jejak penerimaan, verifikasi klasifikasi, penetapan prioritas, pembaruan status, dan penutupan kasus.
-- `complaints (0..1) <--- (0..N) complaints` melalui `potential_duplicate_of` (penanda kemiripan lintas kanal tanpa penggabungan otomatis).
-- `responsible_units` dan `districts` menjadi tabel referensi dinamis yang dikelola oleh peran **Pimpinan** pada halaman `/data-master`.
+1. Nyalakan **Apache** dan **MySQL** di XAMPP Control Panel.
+2. Buka `http://localhost/phpmyadmin` → tab **Import** → pilih file `backend/schema.sql` → klik **Go** (atau biarkan `backend/scripts/seed_db.py` membuat tabel dan mengisi data master otomatis).

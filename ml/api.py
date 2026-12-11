@@ -69,15 +69,6 @@ class RetrainRequest(BaseModel):
     forcePromote: bool = False
 
 
-# [TEMP-REMOVE] Halaman uji sementara — hapus endpoint ini dan file playground_TEMP.html sebelum produksi
-@app.get("/playground", include_in_schema=False)
-def playground_temp():
-    html_path = ROOT / "playground_TEMP.html"
-    if not html_path.exists():
-        raise HTTPException(status_code=404, detail="Halaman uji sementara sudah dihapus.")
-    return FileResponse(html_path)
-
-
 @app.get("/health")
 def health():
     metrics_path = CURRENT_DIR / "metrics.json"

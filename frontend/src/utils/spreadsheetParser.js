@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { CHANNELS } from '../data/referenceData';
 
-export const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_IMPORT_BYTES = 10 * 1024 * 1024; // 10 MB
 export const MAX_IMPORT_ROWS = 2000;
 
 function normalizeHeaderKey(header) {
@@ -16,7 +16,17 @@ const FIELD_ALIAS_CONFIG = [
   {
     canonicalKey: 'channel',
     label: 'Kanal sumber',
-    aliases: ['channel', 'kanal', 'kanalsumber', 'sumber', 'sumberkanal', 'platform'],
+    aliases: [
+      'channel',
+      'kanal',
+      'kanalsumber',
+      'kanalsimulasi',
+      'kanalasli',
+      'sumber',
+      'sumberkanal',
+      'sumberaduan',
+      'platform',
+    ],
   },
   {
     canonicalKey: 'reportedAt',
@@ -41,12 +51,17 @@ const FIELD_ALIAS_CONFIG = [
       'rawtext',
       'isilaporan',
       'isiaduan',
+      'teksaduan',
+      'teks',
+      'aduan',
+      'text',
       'isi',
       'deskripsi',
       'uraian',
       'pesan',
       'keluhan',
       'laporan',
+      'narasi',
     ],
   },
   {
@@ -61,6 +76,8 @@ const FIELD_ALIAS_CONFIG = [
       'nomortiket',
       'trackingid',
       'kodelaporan',
+      'id',
+      'iddata',
     ],
   },
   {
@@ -71,7 +88,16 @@ const FIELD_ALIAS_CONFIG = [
   {
     canonicalKey: 'sourceCategory',
     label: 'Kategori asal',
-    aliases: ['sourcecategory', 'kategori', 'kategoriasal', 'kategorilaporan', 'topik'],
+    aliases: [
+      'sourcecategory',
+      'kategori',
+      'kategoriasal',
+      'kategorilaporan',
+      'kategoriutamadiharapkan',
+      'kategoridiharapkan',
+      'kategoriutama',
+      'topik',
+    ],
   },
   {
     canonicalKey: 'sourceLocationText',
@@ -101,7 +127,14 @@ const FIELD_ALIAS_CONFIG = [
   {
     canonicalKey: 'schoolName',
     label: 'Nama sekolah',
-    aliases: ['schoolname', 'namasekolah', 'sekolah', 'satuanpendidikan'],
+    aliases: [
+      'schoolname',
+      'namasekolah',
+      'namasekolahdisebut',
+      'sekolahdisebut',
+      'sekolah',
+      'satuanpendidikan',
+    ],
   },
   {
     canonicalKey: 'npsn',
@@ -207,15 +240,131 @@ function normalizeDateInput(val) {
   return parsed.toISOString();
 }
 
-export function detectColumnMapping(headers) {
+const METADATA_HEADER_FRAGMENTS = [
+  'catatanqa',
+  'splituji',
+  'jenisuji',
+  'fokuspengujian',
+  'statusdata',
+  'ekspektasi',
+  'tingkatperhatian',
+  'statusidentifikasi',
+  'gayabahasa',
+  'diharapkan',
+  'expected',
+  'groundtruth',
+  'goldlabel',
+  'uuid',
+  'updatedat',
+];
+
+function isMetadataHeader(originalHeader) {
+  const norm = normalizeHeaderKey(originalHeader);
+  if (!norm) return true;
+  if (norm === 'no' || norm === 'nomor' || norm === 'index' || norm === 'label') return true;
+  return METADATA_HEADER_FRAGMENTS.some((frag) => norm.includes(frag));
+}
+
+const PARTIAL_HEADER_RULES = [
+  {
+    canonicalKey: 'rawText',
+    label: 'Isi laporan (deteksi header)',
+    keywords: ['aduan', 'keluh', 'komplain', 'kronologi', 'narasi', 'deskripsi', 'uraian', 'cerita', 'permasalahan'],
+  },
+  {
+    canonicalKey: 'channel',
+    label: 'Kanal sumber (deteksi header)',
+    keywords: ['kanal', 'channel', 'platform', 'sumber', 'media'],
+  },
+  {
+    canonicalKey: 'reportedAt',
+    label: 'Tanggal laporan (deteksi header)',
+    keywords: ['tanggal', 'tgl', 'waktu', 'date', 'time'],
+  },
+  {
+    canonicalKey: 'npsn',
+    label: 'NPSN (deteksi header)',
+    keywords: ['npsn'],
+  },
+  {
+    canonicalKey: 'schoolName',
+    label: 'Nama sekolah (deteksi header)',
+    keywords: ['sekolah', 'school', 'satuanpendidikan'],
+  },
+  {
+    canonicalKey: 'sourceLocationText',
+    label: 'Lokasi kejadian (deteksi header)',
+    keywords: ['lokasi', 'alamat', 'kecamatan', 'kelurahan', 'wilayah', 'tempat'],
+  },
+  {
+    canonicalKey: 'reporterName',
+    label: 'Nama pelapor (deteksi header)',
+    keywords: ['pelapor', 'pengirim', 'reporter'],
+  },
+];
+
+function looksLikeDateValue(val) {
+  if (val instanceof Date && !Number.isNaN(val.getTime())) return true;
+  const s = String(val ?? '').trim();
+  if (!s || /^\d{5,}$/.test(s)) return false;
+  if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(s) || /^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(s)) {
+    return normalizeDateInput(s) !== null;
+  }
+  return false;
+}
+
+function looksLikeNpsnValue(val) {
+  const s = String(val ?? '').trim();
+  return /^\d{8}$/.test(s);
+}
+
+function looksLikeSchoolValue(val) {
+  const s = String(val ?? '').trim();
+  if (!s || s.length > 75) return false;
+  return /\b(sdn|sd\s+negeri|smpn|smp\s+negeri|sman|sma\s+negeri|smkn|smk\s+negeri|tk\s+negeri|paud|sd\s+\w+|smp\s+\w+|sma\s+\w+|smk\s+\w+|mts|mi\s+\w+|ma\s+\w+)\b/i.test(
+    s
+  );
+}
+
+function composeParagraphFromRow(raw, mapped, unmappedHeaders) {
+  const parts = [];
+  const seen = new Set();
+
+  const pushPart = (val) => {
+    const clean = String(val ?? '').trim().replace(/\s+/g, ' ');
+    if (!clean || clean.length < 2) return;
+    // Skip pure numbers, booleans, or placeholder dashes
+    if (/^[\d.,\-/\\:;]+$/.test(clean)) return;
+    if (/^(true|false|null|none|nan|n\/a|-)$/i.test(clean)) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    parts.push(clean.replace(/[.!?]+$/, ''));
+  };
+
+  if (mapped.schoolName) pushPart(mapped.schoolName);
+  if (mapped.sourceLocationText) pushPart(mapped.sourceLocationText);
+  if (mapped.sourceCategory) pushPart(mapped.sourceCategory);
+
+  unmappedHeaders.forEach((col) => {
+    if (isMetadataHeader(col)) return;
+    pushPart(raw[col]);
+  });
+
+  if (parts.length === 0) return '';
+  return `${parts.join('. ')}.`;
+}
+
+export function detectColumnMapping(headers, sampleRows = []) {
   const matched = [];
   const unmapped = [];
   const canonicalKeysFound = new Set();
 
+  // Lapisan 1A: Exact alias match
   headers.forEach((originalHeader) => {
     const norm = normalizeHeaderKey(originalHeader);
     const hit = ALIAS_LOOKUP.get(norm);
-    if (hit) {
+    if (hit && !canonicalKeysFound.has(hit.canonicalKey)) {
       matched.push({
         originalHeader,
         canonicalKey: hit.canonicalKey,
@@ -227,7 +376,101 @@ export function detectColumnMapping(headers) {
     }
   });
 
-  return { matched, unmapped, canonicalKeysFound };
+  // Lapisan 1B: Partial keyword match pada header yang belum terdaftar
+  for (let i = unmapped.length - 1; i >= 0; i -= 1) {
+    const header = unmapped[i];
+    if (isMetadataHeader(header)) continue;
+    const norm = normalizeHeaderKey(header);
+    const rule = PARTIAL_HEADER_RULES.find(
+      (r) => !canonicalKeysFound.has(r.canonicalKey) && r.keywords.some((kw) => norm.includes(kw))
+    );
+    if (rule) {
+      matched.push({
+        originalHeader: header,
+        canonicalKey: rule.canonicalKey,
+        label: rule.label,
+      });
+      canonicalKeysFound.add(rule.canonicalKey);
+      unmapped.splice(i, 1);
+    }
+  }
+
+  // Lapisan 2: Content sniffing dari 25 baris pertama untuk header acak (misal col_1, kolom_a)
+  const sample = sampleRows.slice(0, 25);
+  if (sample.length > 0 && unmapped.length > 0) {
+    const sniffAndClaim = (canonicalKey, label, matcherFn, minRatio) => {
+      if (canonicalKeysFound.has(canonicalKey)) return;
+      for (let i = 0; i < unmapped.length; i += 1) {
+        const col = unmapped[i];
+        if (isMetadataHeader(col)) continue;
+        const vals = sample.map((r) => r[col]).filter((v) => String(v ?? '').trim() !== '');
+        if (vals.length === 0) continue;
+        const hits = vals.filter(matcherFn).length;
+        if (hits / vals.length >= minRatio) {
+          matched.push({ originalHeader: col, canonicalKey, label });
+          canonicalKeysFound.add(canonicalKey);
+          unmapped.splice(i, 1);
+          return;
+        }
+      }
+    };
+
+    sniffAndClaim('channel', 'Kanal sumber (deteksi isi)', (v) => normalizeChannelName(v) !== null, 0.5);
+    sniffAndClaim('reportedAt', 'Tanggal laporan (deteksi isi)', looksLikeDateValue, 0.6);
+    sniffAndClaim('npsn', 'NPSN (deteksi isi)', looksLikeNpsnValue, 0.6);
+    sniffAndClaim('schoolName', 'Nama sekolah (deteksi isi)', looksLikeSchoolValue, 0.4);
+  }
+
+  // Lapisan 2B: Deteksi kolom narasi utama terpanjang jika rawText belum ditemukan
+  let composedParagraphMode = false;
+  if (!canonicalKeysFound.has('rawText') && sample.length > 0 && unmapped.length > 0) {
+    let bestHeader = null;
+    let bestAvgLen = 0;
+
+    unmapped.forEach((col) => {
+      if (isMetadataHeader(col)) return;
+      const vals = sample.map((r) => String(r[col] ?? '').trim()).filter(Boolean);
+      if (vals.length === 0) return;
+      const nonNumericCount = vals.filter((v) => !/^[\d.,\-/\\:;]+$/.test(v)).length;
+      if (nonNumericCount / vals.length < 0.6) return;
+      const avg = vals.reduce((a, v) => a + v.length, 0) / vals.length;
+      if (avg > bestAvgLen) {
+        bestAvgLen = avg;
+        bestHeader = col;
+      }
+    });
+
+    if (bestHeader && bestAvgLen >= 25) {
+      matched.push({
+        originalHeader: bestHeader,
+        canonicalKey: 'rawText',
+        label: 'Isi laporan (deteksi isi)',
+      });
+      canonicalKeysFound.add('rawText');
+      const idx = unmapped.indexOf(bestHeader);
+      if (idx !== -1) unmapped.splice(idx, 1);
+    }
+  }
+
+  // Lapisan 3: Smart Paragraph Composer jika semua kolom pendek / terpecah
+  if (!canonicalKeysFound.has('rawText')) {
+    const descriptiveCandidates = unmapped.filter((col) => !isMetadataHeader(col));
+    if (
+      descriptiveCandidates.length > 0 ||
+      canonicalKeysFound.has('schoolName') ||
+      canonicalKeysFound.has('sourceLocationText')
+    ) {
+      composedParagraphMode = true;
+      matched.push({
+        originalHeader: '(Gabungan otomatis kolom deskriptif)',
+        canonicalKey: 'rawText',
+        label: 'Isi laporan (disusun otomatis jadi 1 paragraf)',
+      });
+      canonicalKeysFound.add('rawText');
+    }
+  }
+
+  return { matched, unmapped, canonicalKeysFound, composedParagraphMode };
 }
 
 export async function readSpreadsheetWorkbook(file) {
@@ -243,7 +486,7 @@ export async function readSpreadsheetWorkbook(file) {
     throw new Error('Format berkas tidak didukung. Gunakan berkas .csv atau .xlsx.');
   }
   if (file.size > MAX_IMPORT_BYTES) {
-    throw new Error('Ukuran berkas melebihi batas maksimal 5 MB.');
+    throw new Error('Ukuran berkas melebihi batas maksimal 10 MB.');
   }
 
   const buffer = await file.arrayBuffer();
@@ -276,17 +519,11 @@ export function extractAndValidateSheet(workbook, sheetName, fallbackChannel = '
   }
 
   const headers = Object.keys(rawRows[0]);
-  const mapping = detectColumnMapping(headers);
+  const mapping = detectColumnMapping(headers, rawRows);
 
   const missingRequired = [];
-  if (!mapping.canonicalKeysFound.has('reportedAt')) {
-    missingRequired.push('Tanggal laporan (reportedAt / tgl_lapor)');
-  }
   if (!mapping.canonicalKeysFound.has('rawText')) {
-    missingRequired.push('Isi laporan (rawText / isi_laporan)');
-  }
-  if (!mapping.canonicalKeysFound.has('channel') && fallbackChannel === 'auto') {
-    missingRequired.push('Kanal sumber (channel / pilih Kanal sumber berkas di atas)');
+    missingRequired.push('Isi laporan (rawText / isi_laporan / teks_aduan)');
   }
 
   if (missingRequired.length > 0) {
@@ -303,9 +540,13 @@ export function extractAndValidateSheet(workbook, sheetName, fallbackChannel = '
 
 export function validateImportRows(rawRows, fallbackChannel = 'auto') {
   const headers = rawRows.length > 0 ? Object.keys(rawRows[0]) : [];
-  const columnMapping = detectColumnMapping(headers);
+  const columnMapping = detectColumnMapping(headers, rawRows);
+  const headerToCanonical = new Map(
+    columnMapping.matched.map((item) => [item.originalHeader, item.canonicalKey])
+  );
   const validRows = [];
   const invalidRows = [];
+  const defaultNowIso = new Date().toISOString();
 
   rawRows.forEach((raw, idx) => {
     const rowNumber = idx + 2;
@@ -313,9 +554,9 @@ export function validateImportRows(rawRows, fallbackChannel = 'auto') {
     const extraPayload = {};
 
     Object.entries(raw).forEach(([origKey, val]) => {
-      const hit = ALIAS_LOOKUP.get(normalizeHeaderKey(origKey));
-      if (hit && mapped[hit.canonicalKey] === undefined) {
-        mapped[hit.canonicalKey] = val;
+      const canonicalKey = headerToCanonical.get(origKey);
+      if (canonicalKey && mapped[canonicalKey] === undefined) {
+        mapped[canonicalKey] = val;
       } else if (String(val ?? '').trim() !== '') {
         extraPayload[origKey] = val;
       }
@@ -324,18 +565,20 @@ export function validateImportRows(rawRows, fallbackChannel = 'auto') {
     const errors = [];
     const matchedChannel =
       normalizeChannelName(mapped.channel) ||
-      (fallbackChannel !== 'auto' ? fallbackChannel : null);
+      (fallbackChannel !== 'auto' ? fallbackChannel : 'WargaKu');
 
-    if (!matchedChannel) {
-      errors.push(`Kanal "${mapped.channel || '-'}" tidak termasuk 4 kanal resmi`);
-    }
-
-    const reportedAt = normalizeDateInput(mapped.reportedAt);
+    const hasExplicitDate = mapped.reportedAt !== undefined && String(mapped.reportedAt).trim() !== '';
+    const reportedAt = hasExplicitDate
+      ? normalizeDateInput(mapped.reportedAt)
+      : defaultNowIso;
     if (!reportedAt) {
       errors.push('Format Tanggal laporan (reportedAt) tidak valid');
     }
 
-    const rawText = String(mapped.rawText || '').trim();
+    let rawText = String(mapped.rawText || '').trim();
+    if (!rawText && columnMapping.composedParagraphMode) {
+      rawText = composeParagraphFromRow(raw, mapped, columnMapping.unmapped);
+    }
     if (rawText.length < 10) {
       errors.push('Isi laporan minimal 10 karakter');
     }

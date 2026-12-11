@@ -1,4 +1,5 @@
 """Calibrated TF-IDF + LinearSVC Classifier with Dynamic Category Hybrid Fallback & Ambiguity Detection."""
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -63,6 +64,14 @@ class LenteraClassifier:
     def reload(self) -> None:
         self.registry = load_categories_registry(self.registry_path)
         if self.model_path.exists():
+            sha_path = self.model_path.with_suffix(".sha256")
+            if sha_path.exists():
+                expected = sha_path.read_text(encoding="utf-8").strip().split()[0].lower()
+                actual = hashlib.sha256(self.model_path.read_bytes()).hexdigest().lower()
+                if actual != expected:
+                    raise RuntimeError(
+                        f"Integritas file model ML gagal diverifikasi (SHA-256 tidak cocok): {self.model_path}"
+                    )
             self.pipeline = joblib.load(self.model_path)
         else:
             self.pipeline = None

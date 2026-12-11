@@ -170,7 +170,20 @@ def match_school_and_scope(
             named_schools_in_text.append(school)
 
     if npsn_school is not None:
-        conflicting_named = [s for s in named_schools_in_text if s["npsn"] != npsn_school["npsn"]]
+        npsn_name_low = npsn_school["schoolName"].lower()
+        npsn_named_directly = any(s["npsn"] == npsn_school["npsn"] for s in named_schools_in_text)
+        conflicting_named = [
+            s
+            for s in named_schools_in_text
+            if s["npsn"] != npsn_school["npsn"]
+            and not (
+                npsn_named_directly
+                and (
+                    s["schoolName"].lower() in npsn_name_low
+                    or any(a.lower() in npsn_name_low for a in s.get("aliases", []))
+                )
+            )
+        ]
         if conflicting_named:
             # Conflict: NPSN in text belongs to school A, but text names school B!
             identity_conflict = {
@@ -365,14 +378,45 @@ def match_school_and_scope(
                 if clean_label and clean_label not in unmatched_school_phrases:
                     unmatched_school_phrases.append(clean_label)
 
-    # Resolve kecamatan & detect conflict between text district and matched school's district
+    # Resolve kecamatan & detect conflict between text district and matched school's district.
+    # Strip matched/extracted school names before checking district conflict so a school name
+    # containing another district's token (e.g. "SD Negeri Rungkut Menanggal" in Kec. Gunung Anyar)
+    # does not trigger a false-positive districtConflict.
     text_district = detect_district(raw_text, source_location_text)
+
+    def _strip_school_phrases(text_val: Optional[str]) -> str:
+        cleaned = text_val or ""
+        to_strip: List[str] = []
+        if matched_school:
+            to_strip.append(matched_school["schoolName"])
+            to_strip.extend(matched_school.get("aliases", []))
+        for cand in ambiguous_candidates:
+            if cand.get("schoolName"):
+                to_strip.append(cand["schoolName"])
+        # Also strip base name without trailing Roman/Arabic numbers (e.g. "SD Negeri Rungkut Menanggal I" -> "SD Negeri Rungkut Menanggal")
+        expanded: List[str] = []
+        for s in to_strip:
+            if not s:
+                continue
+            expanded.append(s)
+            base = re.sub(r"\s+(?:[IVX]+|\d+)(?:\s+SURABAYA)?$", "", s.strip(), flags=re.IGNORECASE).strip()
+            if len(base) >= 8:
+                expanded.append(base)
+        for sp in sorted({s.strip() for s in expanded if s and len(s.strip()) >= 4}, key=len, reverse=True):
+            cleaned = re.sub(re.escape(sp), " ", cleaned, flags=re.IGNORECASE)
+        return cleaned
+
+    conflict_check_district = detect_district(
+        _strip_school_phrases(raw_text),
+        _strip_school_phrases(source_location_text),
+    )
+
     district_conflict = None
     if matched_school:
         kecamatan = matched_school.get("kecamatan")
-        if text_district and kecamatan and text_district.lower() != kecamatan.lower():
+        if conflict_check_district and kecamatan and conflict_check_district.lower() != kecamatan.lower():
             district_conflict = {
-                "textDistrict": text_district,
+                "textDistrict": conflict_check_district,
                 "schoolDistrict": kecamatan,
             }
             # Clear final identity when school district conflicts with text district (ask operator to verify)
@@ -386,18 +430,18 @@ def match_school_and_scope(
                     }
                 )
             matched_school = None
-            kecamatan = text_district
+            kecamatan = conflict_check_district
     elif ambiguous_candidates:
         cand_kecs = {c["kecamatan"] for c in ambiguous_candidates if c.get("kecamatan")}
         kecamatan = (
             next(iter(cand_kecs))
             if len(cand_kecs) == 1
-            else text_district
+            else (conflict_check_district or text_district)
         )
-        # Also record districtConflict if text mentions a district not matching any candidate
-        if text_district and cand_kecs and all(text_district.lower() != ck.lower() for ck in cand_kecs):
+        # Also record districtConflict if text explicitly mentions a district not matching any candidate
+        if conflict_check_district and cand_kecs and all(conflict_check_district.lower() != ck.lower() for ck in cand_kecs):
             district_conflict = {
-                "textDistrict": text_district,
+                "textDistrict": conflict_check_district,
                 "schoolDistrict": ", ".join(sorted(cand_kecs)),
             }
     else:

@@ -6,6 +6,8 @@ import { RESPONSIBLE_UNITS } from './utils/statusTransition';
 import { getComplaints, getEvaluationSummary } from './services/lenteraApi';
 import { AppShell } from './components/layout/AppShell';
 import { ComplaintDetailDialog } from './components/ComplaintDetailDialog';
+import { AllComplaintsPage } from './pages/AllComplaintsPage';
+import { AuditLogPage } from './pages/AuditLogPage';
 import { ClassificationPage } from './pages/ClassificationPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { EvaluationPage } from './pages/EvaluationPage';
@@ -16,7 +18,7 @@ import { MonitoringPage } from './pages/MonitoringPage';
 import { PriorityPage } from './pages/PriorityPage';
 
 const OPERATOR_ONLY_ROUTES = ['/data-aduan', '/klasifikasi', '/prioritas'];
-const PIMPINAN_ONLY_ROUTES = ['/data-master'];
+const PIMPINAN_ONLY_ROUTES = ['/data-master', '/log-aktivitas', '/semua-aduan'];
 
 const UNITS_STORAGE_KEY = 'lentera_master_units_v1';
 const KECAMATAN_STORAGE_KEY = 'lentera_master_kecamatan_v1';
@@ -213,11 +215,37 @@ function LenteraRoutes() {
             )
           }
         />
+        <Route
+          path="/semua-aduan"
+          element={
+            role === 'pimpinan' ? (
+              <AllComplaintsPage
+                complaints={complaints}
+                onOpenDetail={setSelectedComplaint}
+                onRefreshComplaints={loadData}
+              />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
+        />
+        <Route
+          path="/log-aktivitas"
+          element={
+            role === 'pimpinan' ? (
+              <AuditLogPage complaints={complaints} onSelectComplaint={setSelectedComplaint} />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
       <ComplaintDetailDialog
         complaint={selectedComplaint}
+        allComplaints={complaints}
+        onSelectComplaint={setSelectedComplaint}
         onClose={() => setSelectedComplaint(null)}
         onGoToMonitoring={
           location.pathname !== '/monitoring'

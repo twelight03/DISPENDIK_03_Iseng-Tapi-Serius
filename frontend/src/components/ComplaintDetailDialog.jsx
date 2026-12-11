@@ -7,6 +7,7 @@ import {
   SimulationBadge,
   StatusBadge,
 } from './badges/StatusBadges';
+import { DuplicateComparisonBox } from './DuplicateComparisonBox';
 import { NlpDisclosurePanel } from './nlp/NlpDisclosurePanel';
 
 const FACTOR_LABELS = {
@@ -16,7 +17,13 @@ const FACTOR_LABELS = {
   kewenangan: 'Kewenangan (15%)',
 };
 
-export function ComplaintDetailDialog({ complaint, onClose, onGoToMonitoring }) {
+export function ComplaintDetailDialog({
+  complaint,
+  allComplaints = [],
+  onSelectComplaint,
+  onClose,
+  onGoToMonitoring,
+}) {
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -109,13 +116,11 @@ export function ComplaintDetailDialog({ complaint, onClose, onGoToMonitoring }) 
           </div>
 
           <div className="space-y-5 overflow-y-auto px-5 py-4">
-            {complaint.potentialDuplicateOf && (
-              <div className="rounded-[6px] border border-[#FDE68A] bg-[#FEF9EC] px-3.5 py-2.5 text-[12px] text-[#92400E]">
-                <strong>Indikasi laporan berkaitan:</strong> Diduga mirip dengan{' '}
-                <span className="font-mono-code font-semibold">{complaint.potentialDuplicateOf}</span>.
-                Sistem tidak menggabungkan otomatis, harap ditinjau operator.
-              </div>
-            )}
+            <DuplicateComparisonBox
+              complaint={complaint}
+              allComplaints={allComplaints}
+              onOpenComplaint={onSelectComplaint}
+            />
 
             <section aria-labelledby="dialog-raw-text-heading">
               <h2

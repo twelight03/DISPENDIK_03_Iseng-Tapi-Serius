@@ -100,7 +100,8 @@ export function MapPage({
       if (selectedPriority !== 'Semua' && item.priority !== selectedPriority) return false;
       if (selectedPeriod !== 'all') {
         const days = selectedPeriod === '7d' ? 7 : 30;
-        const diffDays = (SIMULATION_NOW - new Date(item.reportedAt).getTime()) / (1000 * 60 * 60 * 24);
+        const refNow = Math.max(Date.now(), SIMULATION_NOW);
+        const diffDays = (refNow - new Date(item.reportedAt).getTime()) / (1000 * 60 * 60 * 24);
         if (diffDays > days) return false;
       }
       return true;
@@ -590,19 +591,44 @@ export function MapPage({
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#4B5563]">
-              <div className="flex flex-wrap items-center gap-3.5">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#B42318]" aria-hidden="true" />
-                  Prioritas tinggi
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#92400E]" aria-hidden="true" />
-                  Prioritas sedang
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#0E6245]" aria-hidden="true" />
-                  Prioritas rendah
-                </span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-[11px] font-semibold text-[#111827]">Prioritas:</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#B42318]" aria-hidden="true" />
+                    Tinggi
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#B45309]" aria-hidden="true" />
+                    Sedang
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#0E6245]" aria-hidden="true" />
+                    Rendah
+                  </span>
+                </div>
+                <span className="hidden text-[#CBD5E1] sm:inline" aria-hidden="true">|</span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-[11px] font-semibold text-[#111827]">Jenjang:</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
+                      <circle cx="6" cy="6" r="4.5" fill="#475569" />
+                    </svg>
+                    SD
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
+                      <rect x="1.5" y="1.5" width="9" height="9" rx="2" fill="#475569" />
+                    </svg>
+                    SMP
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                      <polygon points="6,1 11,10.5 1,10.5" fill="#475569" />
+                    </svg>
+                    SMA/SMK
+                  </span>
+                </div>
               </div>
               <span>
                 Menampilkan{' '}
