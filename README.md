@@ -110,7 +110,7 @@ Daftar **11 tabel** di dalam `lentera_db`:
 1. Nyalakan **Apache** dan **MySQL** di **XAMPP Control Panel**.
 2. Buka `http://localhost/phpmyadmin` di browser.
 3. Klik tab **Import** (atau tab **SQL**).
-4. Pilih berkas [`backend/schema.sql`](backend/schema.sql) lalu klik **Import / Go** — database `lentera_db` beserta seluruh **11 tabel** akan terbuat otomatis.
+4. Pilih berkas [`backend/schema.sql`](backend/schema.sql) lalu klik **Import / Go** — database `lentera_db`, seluruh **11 tabel**, serta **data master awal (31 kecamatan Surabaya, 1.253 sekolah + NPSN/koordinat, 9 kategori, dan 8 unit penanggung jawab)** langsung terbuat dan terisi otomatis.
 
 ### Opsi B — Impor via Terminal / PowerShell (MySQL CLI)
 ```powershell
@@ -119,8 +119,8 @@ C:\xampp\mysql\bin\mysql.exe -u root < backend\schema.sql
 ```
 *(Jika MySQL memakai password, tambahkan `-p` setelah `-u root`).*
 
-### Mengisi Data Master Awal (*Seeding*)
-Setelah 11 tabel terbuat, jalankan skrip seeder agar master **1.253 sekolah Surabaya**, **31 kecamatan**, **9 kategori**, **8 unit**, **evaluasi model**, dan **2 akun demo** langsung terisi:
+### Membuat Akun Demo & Evaluasi Model Awal (Opsional)
+Data master (`kecamatan`, `sekolah`, `kategori`, `unit_penanggung_jawab`) sudah langsung terisi dari `backend/schema.sql`. Jalankan `seed_db.py` untuk menambahkan **2 akun demo (`operator` & `pimpinan`)** serta log awal `evaluasi_model`:
 
 ```powershell
 cd backend
