@@ -1,9 +1,11 @@
 -- ============================================================================
 -- LENTERA — Skema Basis Data MySQL / MariaDB (XAMPP Ready)
 -- Nama Database : lentera_db
--- 8 Tabel Inti  : sekolah, aduan, riwayat_aduan, kategori,
---                 unit_penanggung_jawab, kecamatan, pengguna, evaluasi_model
--- Seluruh nama tabel dan kolom menggunakan Bahasa Indonesia.
+-- 11 Tabel      : sekolah, unit_penanggung_jawab, kecamatan, kategori,
+--                 pengguna, aduan, riwayat_aduan, evaluasi_model,
+--                 tindak_lanjut, feedback_model, log_aktivitas
+-- Seluruh nama tabel dan kolom menggunakan Bahasa Indonesia dan sinkron 100%
+-- dengan ORM SQLAlchemy di backend/app/models.py.
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS lentera_db
@@ -140,14 +142,7 @@ CREATE TABLE IF NOT EXISTS aduan (
   alasan_verifikasi_json    JSON           NULL,
 
   -- Identifikasi objek, sekolah, & pemetaan spasial
-  cakupan_objek             ENUM(
-                              'Sekolah Spesifik',
-                              'Beberapa Sekolah',
-                              'Tingkat Wilayah',
-                              'Tingkat Kota / Kebijakan',
-                              'Instansi / Layanan',
-                              'Belum Teridentifikasi'
-                            ) NOT NULL DEFAULT 'Belum Teridentifikasi',
+  cakupan_objek             VARCHAR(40)    NOT NULL DEFAULT 'Belum Teridentifikasi',
   npsn                      VARCHAR(16)    NULL,
   nama_sekolah              VARCHAR(180)   NULL,
   kandidat_sekolah_json     JSON           NULL,
