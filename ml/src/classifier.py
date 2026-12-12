@@ -13,10 +13,15 @@ CURRENT_ARTIFACT_DIR = ROOT / "artifacts" / "current"
 
 AMBIGUITY_PHRASES = (
     "belum tahu",
+    "belum bisa menjelaskan",
+    "belum tahu detail",
+    "tidak tahu detail",
     "pihak lain",
     "tidak ada kejelasan",
     "tidak jelas",
     "kurang tahu",
+    "kurang paham",
+    "masih bingung",
     "entah",
 )
 
@@ -275,6 +280,10 @@ class LenteraClassifier:
         if not has_school and (has_ambiguity_cue or margin < 0.25) and not any(h in normalized_text for h in SAFETY_HAZARD_CUES):
             if top_cat == "Lainnya" or top_hits == 0:
                 adjusted_conf = max(0.45, adjusted_conf - 0.08)
+        if top_hits == 0 and not has_school and len(normalized_text.split()) <= 18 and not any(h in normalized_text for h in SAFETY_HAZARD_CUES):
+            adjusted_conf = min(adjusted_conf, 0.56)
+        if top_hits == 0 and has_ambiguity_cue:
+            adjusted_conf = min(adjusted_conf, 0.54)
 
         confidence_score = round(max(0.05, min(0.99, adjusted_conf)), 3)
         confidence_tier = (

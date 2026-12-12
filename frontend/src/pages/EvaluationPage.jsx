@@ -1,7 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Download, Printer } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertCircle, CheckCircle2, Download, Printer, RefreshCw } from 'lucide-react';
 import { SimulationBadge } from '../components/badges/StatusBadges';
-import { getLatestModelEvaluation, getModelFeedback } from '../services/lenteraApi';
+import { useRole } from '../context/RoleContext';
+import {
+  getLatestModelEvaluation,
+  getModelFeedback,
+  isApiConfigured,
+  retrainModel,
+} from '../services/lenteraApi';
 
 const FALLBACK_NLP_METRICS = {
   modelVersion: 'TF-IDF (Word 1-2 + Char 3-5) + CalibratedLinearSVC',
@@ -34,53 +40,72 @@ const FALLBACK_NLP_METRICS = {
 };
 
 export function EvaluationPage({ complaints, onSelectComplaint }) {
+  const { isPimpinan } = useRole();
   const [activeTab, setActiveTab] = useState('service');
   const [period, setPeriod] = useState('2026');
   const [statusNotice, setStatusNotice] = useState('');
+  const [retrainError, setRetrainError] = useState('');
+  const [isRetraining, setIsRetraining] = useState(false);
   const [nlpMetrics, setNlpMetrics] = useState(FALLBACK_NLP_METRICS);
   const [pendingFeedbackCount, setPendingFeedbackCount] = useState(0);
   const [metricsLive, setMetricsLive] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([
+  const loadModelTelemetry = useCallback(async () => {
+    const [evalRes, fbRes] = await Promise.all([
       getLatestModelEvaluation().catch(() => null),
       getModelFeedback().catch(() => null),
-    ]).then(([evalRes, fbRes]) => {
-      if (!active) return;
-      const ev = evalRes?.data;
-      if (ev) {
-        const topPairs = ev.confusionMatrix?.topConfusions;
-        setNlpMetrics({
-          modelVersion: ev.modelVersion || FALLBACK_NLP_METRICS.modelVersion,
-          trainSize: ev.trainSize ?? FALLBACK_NLP_METRICS.trainSize,
-          testSize: ev.testSize ?? FALLBACK_NLP_METRICS.testSize,
-          macroF1: Number(ev.macroF1 ?? FALLBACK_NLP_METRICS.macroF1),
-          accuracy: Number(ev.accuracy ?? FALLBACK_NLP_METRICS.accuracy),
-          precision: Number(ev.precisionMacro ?? FALLBACK_NLP_METRICS.precision),
-          recall: Number(ev.recallMacro ?? FALLBACK_NLP_METRICS.recall),
-          confusionPairs:
-            Array.isArray(topPairs) && topPairs.length > 0
-              ? topPairs.slice(0, 4).map((p) => ({
-                  actual: p.true || p.actual,
-                  predicted: p.pred || p.predicted,
-                  count: p.count,
-                  reason:
-                    p.reason ||
-                    `Irisan kosakata operasional antara ${p.true || p.actual} dan ${p.pred || p.predicted} pada data uji.`,
-                }))
-              : FALLBACK_NLP_METRICS.confusionPairs,
-        });
-        setMetricsLive(true);
-      }
-      if (fbRes?.meta && typeof fbRes.meta.pendingRetrainCount === 'number') {
-        setPendingFeedbackCount(fbRes.meta.pendingRetrainCount);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [complaints.length]);
+    ]);
+    const ev = evalRes?.data;
+    if (ev && typeof ev.macroF1 === 'number') {
+      const topPairs = ev.confusionMatrix?.topConfusions;
+      setNlpMetrics({
+        modelVersion: ev.modelVersion || FALLBACK_NLP_METRICS.modelVersion,
+        trainSize: ev.trainSize ?? FALLBACK_NLP_METRICS.trainSize,
+        testSize: ev.testSize ?? FALLBACK_NLP_METRICS.testSize,
+        macroF1: Number(ev.macroF1 ?? FALLBACK_NLP_METRICS.macroF1),
+        accuracy: Number(ev.accuracy ?? FALLBACK_NLP_METRICS.accuracy),
+        precision: Number(ev.precisionMacro ?? FALLBACK_NLP_METRICS.precision),
+        recall: Number(ev.recallMacro ?? FALLBACK_NLP_METRICS.recall),
+        confusionPairs:
+          Array.isArray(topPairs) && topPairs.length > 0
+            ? topPairs.slice(0, 4).map((p) => ({
+                actual: p.true || p.actual,
+                predicted: p.pred || p.predicted,
+                count: p.count,
+                reason:
+                  p.reason ||
+                  `Irisan kosakata operasional antara ${p.true || p.actual} dan ${p.pred || p.predicted} pada data uji.`,
+              }))
+            : FALLBACK_NLP_METRICS.confusionPairs,
+      });
+      setMetricsLive(true);
+    }
+    if (fbRes?.meta && typeof fbRes.meta.pendingRetrainCount === 'number') {
+      setPendingFeedbackCount(fbRes.meta.pendingRetrainCount);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadModelTelemetry();
+  }, [complaints.length, loadModelTelemetry]);
+
+  const handleRetrain = async () => {
+    setRetrainError('');
+    setStatusNotice('');
+    setIsRetraining(true);
+    try {
+      const res = await retrainModel(false);
+      const info = res?.data;
+      await loadModelTelemetry();
+      setStatusNotice(
+        info?.reason || 'Proses latih ulang model selesai dijalankan.'
+      );
+    } catch (err) {
+      setRetrainError(err?.message || 'Gagal menjalankan latih ulang model ML.');
+    } finally {
+      setIsRetraining(false);
+    }
+  };
 
   // 5 Indikator Kinerja Penanganan sesuai Proposal Hal. 18
   const kpi = useMemo(() => {
@@ -569,16 +594,43 @@ export function EvaluationPage({ complaints, onSelectComplaint }) {
       {/* TAB 2: Kinerja Model NLP */}
       {activeTab === 'model' && (
         <div className="space-y-5">
-          <div className="rounded-[8px] border border-[#FDE68A] bg-[#FEF9EC] px-4 py-3 text-[12px] text-[#92400E]">
-            <strong className="font-semibold">
-              {metricsLive ? 'Benchmark Uji Model Aktif (Tersinkron Backend MySQL):' : 'Catatan Evaluasi Model:'}
-            </strong>{' '}
-            Metrik di bawah adalah hasil pengujian independen model{' '}
-            <span className="font-mono-code">TfidfVectorizer + CalibratedClassifierCV(LinearSVC)</span>{' '}
-            pada {nlpMetrics.testSize.toLocaleString('id-ID')} data uji sintetis (nilai baru berubah saat
-            model dilatih ulang), sedangkan panel kanan mencerminkan data aduan yang masuk secara
-            real-time.
+          <div className="flex flex-col gap-3 rounded-[8px] border border-[#FDE68A] bg-[#FEF9EC] px-4 py-3 text-[12px] text-[#92400E] sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <strong className="font-semibold">
+                {metricsLive ? 'Benchmark Uji Model Aktif (Tersinkron Backend):' : 'Catatan Evaluasi Model:'}
+              </strong>{' '}
+              Metrik di bawah adalah hasil pengujian independen model{' '}
+              <span className="font-mono-code">TfidfVectorizer + CalibratedClassifierCV(LinearSVC)</span>{' '}
+              pada {nlpMetrics.testSize.toLocaleString('id-ID')} data uji (nilai baru berubah saat
+              model dilatih ulang), sedangkan panel kanan mencerminkan data aduan yang masuk secara
+              real-time.
+            </div>
+            {isPimpinan && isApiConfigured() && (
+              <button
+                type="button"
+                disabled={isRetraining}
+                onClick={handleRetrain}
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[6px] bg-[#163A5F] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#0F2A47] disabled:opacity-60"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isRetraining ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <span>
+                  {isRetraining
+                    ? 'Melatih ulang...'
+                    : `Latih Ulang Model (${pendingFeedbackCount} feedback)`}
+                </span>
+              </button>
+            )}
           </div>
+
+          {retrainError && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-[8px] border border-[#FECDCA] bg-[#FEF3F2] px-4 py-3 text-[13px] text-[#B42318]"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{retrainError}</span>
+            </div>
+          )}
 
           <section
             aria-label="Metrik evaluasi model NLP"

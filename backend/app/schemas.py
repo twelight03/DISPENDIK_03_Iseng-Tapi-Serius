@@ -102,6 +102,16 @@ class DistrictCreateRequest(BaseModel):
     hasGeojson: bool = False
 
 
+class DistrictUpdateRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=80)
+    bpsCode: Optional[str] = None
+    hasGeojson: Optional[bool] = None
+
+
+class RetrainModelRequest(BaseModel):
+    forcePromote: bool = False
+
+
 class CategoryCreateRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=80)
     subcategories: List[str] = Field(default_factory=lambda: ["Umum"])

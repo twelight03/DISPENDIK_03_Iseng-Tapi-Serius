@@ -9,13 +9,17 @@ import {
   History,
   LayoutDashboard,
   ListChecks,
+  LogIn,
+  LogOut,
   MapPin,
   Menu,
   Search,
+  ShieldCheck,
   Tags,
   X,
 } from 'lucide-react';
 import { useRole } from '../../context/RoleContext';
+import { isApiConfigured } from '../../services/lenteraApi';
 import { PriorityBadge, SimulationBadge } from '../badges/StatusBadges';
 
 const OPERATOR_NAV_GROUPS = [
@@ -229,10 +233,15 @@ function SidebarContent({
 }
 
 export function AppShell({ complaints = [], onSelectComplaint, children }) {
-  const { role, setRole } = useRole();
+  const { role, setRole, user, isAuthenticated, loginUser, logoutUser } = useRole();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [loginUsername, setLoginUsername] = useState('operator');
+  const [loginPassword, setLoginPassword] = useState('operator123');
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState('');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       return window.localStorage.getItem('lentera_sidebar_collapsed') === 'true';
@@ -430,45 +439,197 @@ export function AppShell({ complaints = [], onSelectComplaint, children }) {
 
           <div className="flex shrink-0 items-center gap-2.5">
             <div className="hidden md:block">
-              <SimulationBadge />
+              <SimulationBadge label={isApiConfigured() ? 'TERHUBUNG API' : 'DATA SIMULASI'} />
             </div>
 
-            <div
-              role="group"
-              aria-label="Pilih peran tampilan"
-              className="inline-flex rounded-[6px] border border-[#758394] bg-[#F4F6F9] p-0.5"
-            >
-              <button
-                type="button"
-                aria-pressed={role === 'operator'}
-                onClick={() => setRole('operator')}
-                className={`min-h-[34px] rounded-[4px] px-2.5 sm:px-3 text-[12px] font-medium transition-colors duration-150 ${
-                  role === 'operator'
-                    ? 'bg-[#163A5F] text-white'
-                    : 'text-[#4B5563] hover:text-[#111827]'
-                }`}
-              >
-                Operator
-              </button>
-              <button
-                type="button"
-                aria-pressed={role === 'pimpinan'}
-                onClick={() => setRole('pimpinan')}
-                className={`min-h-[34px] rounded-[4px] px-2.5 sm:px-3 text-[12px] font-medium transition-colors duration-150 ${
-                  role === 'pimpinan'
-                    ? 'bg-[#163A5F] text-white'
-                    : 'text-[#4B5563] hover:text-[#111827]'
-                }`}
-              >
-                Pimpinan
-              </button>
-            </div>
+            {isAuthenticated ? (
+              <div className="flex items-center gap-2">
+                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-[6px] border border-[#C7D8EA] bg-[#EBF1F7] px-2.5 py-1.5 text-[12px] font-medium text-[#163A5F]">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{user?.fullName || user?.username}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={logoutUser}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] border border-[#758394] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#111827] hover:bg-[#F4F6F9]"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Keluar</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                <div
+                  role="group"
+                  aria-label="Pilih peran tampilan"
+                  className="inline-flex rounded-[6px] border border-[#758394] bg-[#F4F6F9] p-0.5"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={role === 'operator'}
+                    onClick={() => setRole('operator')}
+                    className={`min-h-[34px] rounded-[4px] px-2.5 sm:px-3 text-[12px] font-medium transition-colors duration-150 ${
+                      role === 'operator'
+                        ? 'bg-[#163A5F] text-white'
+                        : 'text-[#4B5563] hover:text-[#111827]'
+                    }`}
+                  >
+                    Operator
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={role === 'pimpinan'}
+                    onClick={() => setRole('pimpinan')}
+                    className={`min-h-[34px] rounded-[4px] px-2.5 sm:px-3 text-[12px] font-medium transition-colors duration-150 ${
+                      role === 'pimpinan'
+                        ? 'bg-[#163A5F] text-white'
+                        : 'text-[#4B5563] hover:text-[#111827]'
+                    }`}
+                  >
+                    Pimpinan
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginError('');
+                    setLoginOpen(true);
+                  }}
+                  title="Masuk dengan akun JWT resmi"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] bg-[#163A5F] px-2.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#0F2A47]"
+                >
+                  <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Masuk Akun</span>
+                </button>
+              </>
+            )}
           </div>
         </header>
 
         <main className="w-full flex-1 px-4 py-4 sm:px-5 lg:px-6 lg:py-5">
           {children}
         </main>
+
+        {loginOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="login-dialog-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4"
+          >
+            <div className="w-full max-w-md rounded-[10px] border border-[#D9E0E8] bg-white p-5 shadow-xl">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 id="login-dialog-title" className="font-display text-[17px] font-bold text-[#111827]">
+                    Masuk Akun LENTERA (JWT)
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-[#4B5563]">
+                    Autentikasi resmi ke Backend FastAPI menggunakan token JWT.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLoginOpen(false)}
+                  aria-label="Tutup dialog masuk"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[#4B5563] hover:bg-[#F4F6F9]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <form
+                className="mt-4 space-y-3"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setLoginLoading(true);
+                  setLoginError('');
+                  try {
+                    await loginUser(loginUsername, loginPassword);
+                    setLoginOpen(false);
+                  } catch (err) {
+                    setLoginError(err?.message || 'Gagal login ke server.');
+                  } finally {
+                    setLoginLoading(false);
+                  }
+                }}
+              >
+                <div>
+                  <label htmlFor="lentera-username" className="block text-[12px] font-semibold text-[#111827]">
+                    Username
+                  </label>
+                  <input
+                    id="lentera-username"
+                    type="text"
+                    required
+                    value={loginUsername}
+                    onChange={(e) => setLoginUsername(e.target.value)}
+                    className="mt-1 min-h-[38px] w-full rounded-[6px] border border-[#758394] px-3 text-[13px]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="lentera-password" className="block text-[12px] font-semibold text-[#111827]">
+                    Password
+                  </label>
+                  <input
+                    id="lentera-password"
+                    type="password"
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    className="mt-1 min-h-[38px] w-full rounded-[6px] border border-[#758394] px-3 text-[13px]"
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-2 text-[11px] text-[#4B5563]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginUsername('operator');
+                      setLoginPassword('operator123');
+                    }}
+                    className="rounded-[4px] border border-[#D9E0E8] bg-[#F8FAFC] px-2 py-1 hover:bg-[#EBF1F7]"
+                  >
+                    Isi akun Operator
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginUsername('pimpinan');
+                      setLoginPassword('pimpinan123');
+                    }}
+                    className="rounded-[4px] border border-[#D9E0E8] bg-[#F8FAFC] px-2 py-1 hover:bg-[#EBF1F7]"
+                  >
+                    Isi akun Pimpinan
+                  </button>
+                </div>
+
+                {loginError && (
+                  <p role="alert" className="rounded-[6px] border border-[#FECDCA] bg-[#FEF3F2] px-3 py-2 text-[12px] text-[#B42318]">
+                    {loginError}
+                  </p>
+                )}
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setLoginOpen(false)}
+                    className="min-h-[38px] rounded-[6px] border border-[#758394] bg-white px-3.5 text-[12px] font-medium text-[#111827]"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loginLoading}
+                    className="min-h-[38px] rounded-[6px] bg-[#163A5F] px-4 text-[12px] font-semibold text-white hover:bg-[#0F2A47] disabled:opacity-60"
+                  >
+                    {loginLoading ? 'Memproses...' : 'Masuk'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

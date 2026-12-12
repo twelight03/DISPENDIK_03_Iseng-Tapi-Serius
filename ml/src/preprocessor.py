@@ -1,4 +1,5 @@
 """6-stage Indonesian NLP Preprocessor with Surabaya slang normalization and negation preservation."""
+from collections import Counter
 from functools import lru_cache
 import re
 from typing import Dict, List
@@ -208,6 +209,17 @@ _CLEAN_RE = re.compile(r"[^a-z0-9\s]", re.IGNORECASE)
 _SPACE_RE = re.compile(r"\s+")
 _REPEATED_CHAR_RE = re.compile(r"(.)\1{5,}")
 _VOWEL_RE = re.compile(r"[aiueo]", re.IGNORECASE)
+_NUMERIC_DATE_RE = re.compile(
+    r"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b"
+)
+_NAMED_DATE_RE = re.compile(
+    r"\b\d{1,2}\s+(?:januari|februari|pebruari|maret|april|mei|juni|juli|agustus|september|oktober|november|nopember|desember)(?:\s+\d{4})?\b",
+    re.IGNORECASE,
+)
+_AMOUNT_RE = re.compile(
+    r"(?:rp\.?\s*\d[\d.,]*(?:\s*(?:ribu|rb|juta|jt))?|\b\d+(?:[.,]\d+)?\s*(?:ribu|rb|juta|jt)\b)",
+    re.IGNORECASE,
+)
 TEST_OR_SPAM_PHRASES = (
     "tes sistem", "test sistem", "testing sistem", "uji coba sistem",
     "percobaan pengiriman", "kirim berulang", "hanya tes", "cuma tes",
@@ -228,6 +240,46 @@ def stem_word(word: str) -> str:
 def is_test_or_spam_phrase(normalized_text: str) -> bool:
     low = str(normalized_text or "").lower()
     return any(phrase in low for phrase in TEST_OR_SPAM_PHRASES)
+
+
+def is_repeated_spam_ngram(normalized_text: str) -> bool:
+    """Detect high-repetition word/n-gram spam (FIND-008) without flagging normal reports."""
+    words = str(normalized_text or "").lower().split()
+    if len(words) < 6:
+        return False
+    counts = Counter(words)
+    unique_ratio = len(counts) / len(words)
+    max_freq = max(counts.values())
+    if unique_ratio <= 0.45 and max_freq >= 3:
+        return True
+    # Check consecutive identical 1-gram, 2-gram, or 3-gram repeated >= 3 times
+    for n in (1, 2, 3):
+        if len(words) < n * 3:
+            continue
+        for i in range(len(words) - n * 3 + 1):
+            chunk = words[i : i + n]
+            if words[i + n : i + 2 * n] == chunk and words[i + 2 * n : i + 3 * n] == chunk:
+                return True
+    return False
+
+
+def extract_dates_and_amounts(masked_text: str) -> Dict[str, List[str]]:
+    """Extract structured Indonesian incident dates and Rupiah amounts (FIND-004)."""
+    text = str(masked_text or "")
+    dates: List[str] = []
+    for rx in (_NUMERIC_DATE_RE, _NAMED_DATE_RE):
+        for m in rx.finditer(text):
+            val = m.group(0).strip()
+            if val not in dates:
+                dates.append(val)
+
+    amounts: List[str] = []
+    for m in _AMOUNT_RE.finditer(text):
+        val = re.sub(r"\s+", " ", m.group(0).strip())
+        if val not in amounts:
+            amounts.append(val)
+
+    return {"extractedDates": dates, "extractedAmounts": amounts}
 
 
 def is_low_signal_or_spam(raw_text: str, tokens: List[str]) -> bool:
@@ -294,8 +346,9 @@ def preprocess_text(raw_text: str) -> Dict[str, object]:
     stemmed = [stem_word(tok) for tok in tokens]
     stemmed_text = " ".join(stemmed)
 
-    is_test_spam = is_test_or_spam_phrase(normalized)
+    is_test_spam = is_test_or_spam_phrase(normalized) or is_repeated_spam_ngram(normalized)
     is_low_sig = is_low_signal_or_spam(redacted, tokens)
+    entities_struct = extract_dates_and_amounts(masked_text)
 
     return {
         "maskedText": masked_text,
@@ -308,4 +361,6 @@ def preprocess_text(raw_text: str) -> Dict[str, object]:
         "piiRedacted": pii_detected,
         "isTestOrSpamPhrase": is_test_spam,
         "isSpamOrLowSignal": is_test_spam or is_low_sig,
+        "extractedDates": entities_struct["extractedDates"],
+        "extractedAmounts": entities_struct["extractedAmounts"],
     }

@@ -11,20 +11,30 @@ from .preprocessor import preprocess_text
 _CONCEPT_MAP = (
     (r"\b(bahan pelajaran|bahan belajar|bahan ajar|materi pembelajaran|materi pelajaran|materi kelas)\b", "materi_ajar"),
     (r"\b(memperoleh|mendapatkan|menerima|dapat|diberikan|dibagikan)\b", "terima_bagi"),
-    (r"\b(anak anak|anak|murid|peserta didik|pelajar)\b", "siswa"),
-    (r"\b(kamar mandi|wc|sanitasi|kakus)\b", "toilet"),
-    (r"\b(tarikan|iuran|uang gedung|uang pangkal|sumbangan wajib|biaya tambahan)\b", "pungutan"),
-    (r"\b(terlambat|telat|jarang masuk|tidak masuk|tidak hadir|absen)\b", "kehadiran_guru"),
-    (r"\b(diejek|dihina|didorong|dipukul|dibully|bully|bullying|dipermalukan)\b", "perundungan"),
-    (r"\b(beberapa kali pertemuan|beberapa pertemuan|berulang kali|sering)\b", "berulang"),
+    (r"\b(anak anak|anak|murid|peserta didik|pelajar|siswa)\b", "siswa"),
+    (r"\b(kamar mandi|wc|sanitasi|kakus|toilet)\b", "toilet"),
+    (r"\b(tarikan|iuran|uang gedung|uang pangkal|sumbangan wajib|biaya tambahan|pungutan liar|pungutan tidak resmi|pungli)\b", "pungutan"),
+    (r"\b(terlambat|telat|jarang masuk|tidak masuk|tidak hadir|absen|bolos)\b", "kehadiran_guru"),
+    (r"\b(diejek|dihina|didorong|dipukul|dibully|bully|bullying|dipermalukan|intimidasi|perundungan)\b", "perundungan"),
+    (r"\b(beberapa kali pertemuan|beberapa pertemuan|berulang kali|terus menerus|sering)\b", "berulang"),
+    (r"\b(bocor|rembes|air masuk)\b", "bocor"),
+    (r"\b(plafon|langit langit|atap)\b", "atap_plafon"),
+    (r"\b(ijazah|rapor|skl|surat keterangan lulus)\b", "dokumen_lulus"),
+    (r"\b(beasiswa|pip|kip|bopda|subsidi|bantuan siswa|bantuan pendidikan)\b", "bantuan_dana"),
+    (r"\b(zonasi|jarak rumah|radius|domisili)\b", "zonasi"),
+)
+
+_BOILERPLATE_RE = re.compile(
+    r"\b(?:sd|smp|sma|smk)\s+negeri\s+\w+(?:\s+surabaya)?\b|\bsurabaya\b|\bselamat\s+(?:pagi|siang|sore|malam)\b|\bmohon\s+izin\b|\bizin\s+melaporkan\b|\bsaya\s+ingin\s+melaporkan\b",
+    re.IGNORECASE,
 )
 
 
 def _canonicalize_for_dup(text: str) -> str:
-    s = text.lower()
+    s = _BOILERPLATE_RE.sub(" ", text.lower())
     for pat, repl in _CONCEPT_MAP:
         s = re.sub(pat, repl, s)
-    return s
+    return " ".join(s.split())
 
 
 def detect_potential_duplicate(
@@ -68,7 +78,7 @@ def detect_potential_duplicate(
     best_sim = blended_sims[best_idx]
     best_item, same_school, _ = candidates[best_idx]
     same_cat = best_item.get("category") == category
-    threshold = 0.22 if (same_school and same_cat) else (0.45 if same_school else 0.72)
+    threshold = 0.28 if (same_school and same_cat) else (0.45 if same_school else 0.72)
 
     if best_sim >= threshold:
         return {

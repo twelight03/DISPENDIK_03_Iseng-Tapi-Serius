@@ -15,7 +15,7 @@ class Base(DeclarativeBase):
 
 def build_engine(url: str | None = None):
     db_url = url or settings.DATABASE_URL
-    connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}
+    connect_args = {"check_same_thread": False, "timeout": 15} if db_url.startswith("sqlite") else {}
     return create_engine(
         db_url,
         pool_pre_ping=True,

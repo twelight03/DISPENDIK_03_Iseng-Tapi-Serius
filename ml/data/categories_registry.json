@@ -40,7 +40,7 @@
       "Laboratorium": ["laboratorium", "lab komputer", "lab ipa", "komputer rusak", "alat praktikum"],
       "Keamanan dan kebersihan lingkungan sekolah": ["pagar", "gerbang", "lapangan", "banjir", "sampah", "lampu", "cctv", "parkir", "kebersihan"]
     },
-    "keywords": ["toilet", "kamar mandi", "sanitasi", "atap", "plafon", "bocor", "ruang kelas", "ruang belajar", "bangku", "perpustakaan", "laboratorium", "pagar sekolah", "fasilitas", "kabel listrik", "instalasi listrik", "saluran air", "aksesibilitas", "lampu"],
+    "keywords": ["toilet", "kamar mandi", "sanitasi", "mampet", "tersumbat", "atap", "plafon", "bocor", "ruang kelas", "ruang belajar", "bangku", "perpustakaan", "laboratorium", "pagar sekolah", "fasilitas", "kabel listrik", "instalasi listrik", "saluran air", "aksesibilitas", "lampu"],
     "baseUrgency": 86,
     "baseImpact": 84,
     "authorityLabel": "Dinas Pendidikan Kota Surabaya",
@@ -84,7 +84,7 @@
       "Kompetensi mengajar": ["cara mengajar", "tidak menjelaskan", "hanya memberi tugas", "kompetensi", "materi tidak dijelaskan"],
       "Ketersediaan guru": ["kekurangan guru", "guru kosong", "belum ada guru", "guru pensiun", "pengganti guru"]
     },
-    "keywords": ["guru", "wali kelas", "kepala sekolah", "tenaga pendidik", "pendidik", "layanan pendidik", "perilaku guru", "sikap guru", "kehadiran guru", "terlambat masuk", "jarang masuk", "kekurangan guru", "etika guru", "jadwal mengajar", "jam mengajar", "tugas mengajar", "pendampingan belajar", "ditegur"],
+    "keywords": ["guru", "wali kelas", "kepala sekolah", "guru piket", "oknum guru", "tenaga pendidik", "pendidik", "layanan pendidik", "perilaku guru", "sikap guru", "kehadiran guru", "guru terlambat", "guru jarang", "guru tidak masuk", "tidak masuk kelas", "jarang masuk", "terlambat masuk", "guru kosong", "kekurangan guru", "guru pengganti", "guru pensiun", "etika guru", "cara mengajar", "kompetensi guru", "tidak menerangkan", "hanya memberi tugas", "guru membentak", "ditegur"],
     "baseUrgency": 74,
     "baseImpact": 78,
     "authorityLabel": "Dinas Pendidikan Kota Surabaya",
@@ -106,7 +106,7 @@
       "Penilaian": ["penilaian", "nilai ujian", "remedial", "asesmen", "ulangan", "transparansi nilai"],
       "Kegiatan ekstrakurikuler": ["ekstrakurikuler", "ekskul", "pramuka", "kokurikuler", "p5"]
     },
-    "keywords": ["jadwal pelajaran", "jadwal belajar", "jadwal pembelajaran", "kurikulum", "materi", "bahan belajar", "bahan pelajaran", "bahan ajar", "metode pembelajaran", "topik pelajaran", "pembelajaran", "penilaian", "asesmen", "ujian", "remedial", "ekstrakurikuler", "proses belajar"],
+    "keywords": ["jadwal pelajaran", "jadwal belajar", "jadwal pembelajaran", "kalender akademik", "jam pulang", "kurikulum", "materi pelajaran", "bahan belajar", "bahan pelajaran", "bahan ajar", "metode pembelajaran", "topik pelajaran", "pembelajaran", "proses belajar", "jam pelajaran", "penilaian", "asesmen", "ulangan", "remedial", "ekstrakurikuler", "kokurikuler", "pramuka", "p5"],
     "baseUrgency": 64,
     "baseImpact": 68,
     "authorityLabel": "Dinas Pendidikan Kota Surabaya",
@@ -128,7 +128,7 @@
       "Kekerasan verbal": ["ejek", "hina", "caci maki", "kata kasar", "ancaman", "verbal", "body shaming"],
       "Diskriminasi": ["diskriminasi", "pilih kasih", "dibedakan", "sara", "berkebutuhan khusus"]
     },
-    "keywords": ["perundungan", "bully", "bullying", "kekerasan", "dipukul", "didorong", "pengucilan", "dikucilkan", "intimidasi", "diskriminasi", "ancaman", "ejek", "penghinaan", "diejek", "dihina", "dipermalukan", "dipaksa teman", "dipalak", "memalak", "merasa tidak aman"],
+    "keywords": ["perundungan", "perundungan verbal", "bully", "bullying", "kekerasan", "dipukul", "didorong", "pengucilan", "dikucilkan", "intimidasi", "diskriminasi", "ancaman", "ejek", "penghinaan", "diejek", "dihina", "dipermalukan", "dipaksa teman", "dipalak", "memalak", "merasa tidak aman"],
     "baseUrgency": 96,
     "baseImpact": 94,
     "authorityLabel": "Dispendik + Koordinasi DP3APPKB",

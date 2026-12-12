@@ -2,6 +2,7 @@
 from collections import Counter
 import csv
 from datetime import datetime, timezone, timedelta
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -55,7 +56,7 @@ def load_training_records(
                 if not line:
                     continue
                 obj = json.loads(line)
-                text = (obj.get("raw_text") or "").strip()
+                text = (obj.get("raw_text") or obj.get("rawText") or "").strip()
                 cat = (obj.get("category") or "").strip()
                 if len(text) >= 10 and cat:
                     records.append({"raw_text": text, "category": cat})
@@ -93,7 +94,7 @@ def build_pipeline(cv_folds: int = 3) -> Pipeline:
             (
                 "clf",
                 CalibratedClassifierCV(
-                    estimator=LinearSVC(class_weight="balanced", random_state=42),
+                    estimator=LinearSVC(C=0.5, class_weight="balanced", random_state=42),
                     method="sigmoid",
                     cv=cv_folds,
                 ),
@@ -168,7 +169,7 @@ def train_and_promote(
     )
 
     min_train_count = min(Counter(y_train).values())
-    cv_folds = 3 if min_train_count >= 3 else 2
+    cv_folds = 5 if min_train_count >= 5 else (3 if min_train_count >= 3 else 2)
     pipeline = build_pipeline(cv_folds=cv_folds)
     pipeline.fit(X_train, y_train)
 
@@ -255,6 +256,10 @@ def train_and_promote(
 
     if promoted:
         joblib.dump(pipeline, existing_model_path)
+        sha_hex = hashlib.sha256(existing_model_path.read_bytes()).hexdigest()
+        existing_model_path.with_suffix(".sha256").write_text(
+            f"{sha_hex}  {existing_model_path.name}\n", encoding="utf-8"
+        )
         existing_metrics_path.write_text(
             json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8"
         )

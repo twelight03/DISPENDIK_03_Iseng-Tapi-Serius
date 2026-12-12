@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Download, History, Printer, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { Pagination } from '../components/common/Pagination';
-import { getAuditLogs, getAuditLogsCsvUrl, purgeAuditLogs } from '../services/lenteraApi';
+import {
+  downloadExportFile,
+  getAuditLogs,
+  getAuditLogsCsvUrl,
+  purgeAuditLogs,
+} from '../services/lenteraApi';
 import { formatDateTimeId } from '../utils/formatters';
 
 const ACTIVITY_LABELS = {
@@ -164,14 +169,21 @@ export function AuditLogPage({ complaints = [], onSelectComplaint }) {
             Muat Ulang
           </button>
           {csvUrl && (
-            <a
-              href={csvUrl}
-              download="lentera_log_aktivitas.csv"
+            <button
+              type="button"
+              onClick={async () => {
+                setError(null);
+                try {
+                  await downloadExportFile(csvUrl, 'lentera_log_aktivitas.csv');
+                } catch (err) {
+                  setError(err?.message || 'Gagal mengunduh CSV log aktivitas.');
+                }
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#163A5F] bg-white px-3 py-2 text-[13px] font-semibold text-[#163A5F] hover:bg-[#F1F5F9]"
             >
               <Download className="h-4 w-4" />
               Unduh CSV
-            </a>
+            </button>
           )}
           <button
             type="button"

@@ -6,14 +6,14 @@ export const CHANNELS = [
 ];
 
 export const CATEGORY_TAXONOMY = {
-  'Penerimaan Siswa': ['Zonasi', 'Pendaftaran', 'Seleksi', 'Hasil seleksi'],
-  'Sarana dan Prasarana': ['Ruang kelas', 'Toilet/sanitasi', 'Laboratorium', 'Perpustakaan'],
-  'Pungutan Pendidikan': ['Pungutan tidak resmi', 'Biaya pendidikan', 'Transparansi biaya'],
-  'Tenaga Pendidik': ['Kedisiplinan', 'Kompetensi', 'Perilaku'],
-  Pembelajaran: ['Proses belajar mengajar', 'Kurikulum', 'Jadwal'],
-  'Kekerasan dan Perundungan': ['Perundungan', 'Kekerasan fisik/verbal', 'Diskriminasi'],
-  'Bantuan Pendidikan': ['Beasiswa', 'Bantuan siswa', 'Ketidaktepatan penerima'],
-  'Administrasi Pendidikan': ['Dokumen siswa', 'Mutasi', 'Pelayanan administrasi'],
+  'Penerimaan Siswa': ['Zonasi', 'Jalur afirmasi', 'Jalur prestasi', 'Sistem pendaftaran', 'Kuota/daya tampung'],
+  'Sarana dan Prasarana': ['Ruang kelas', 'Toilet/sanitasi', 'Perpustakaan', 'Laboratorium', 'Keamanan dan kebersihan lingkungan sekolah'],
+  'Pungutan Pendidikan': ['Pungutan tidak resmi', 'Biaya seragam/buku', 'Iuran kegiatan', 'Transparansi biaya'],
+  'Tenaga Pendidik': ['Kedisiplinan', 'Perilaku/etika', 'Kompetensi mengajar', 'Ketersediaan guru'],
+  Pembelajaran: ['Proses belajar mengajar', 'Kurikulum/jadwal', 'Penilaian', 'Kegiatan ekstrakurikuler'],
+  'Kekerasan dan Perundungan': ['Perundungan', 'Kekerasan fisik', 'Kekerasan verbal', 'Diskriminasi'],
+  'Bantuan Pendidikan': ['Beasiswa', 'Bantuan seragam/perlengkapan', 'Program bantuan siswa', 'Ketepatan sasaran'],
+  'Administrasi Pendidikan': ['Rapor/ijazah', 'Mutasi siswa', 'Data siswa', 'Pelayanan administrasi'],
   Lainnya: ['Permasalahan di luar kategori yang tersedia'],
 };
 

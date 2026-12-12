@@ -36,7 +36,11 @@ function toggleInList(list, value) {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
 
-export function AllComplaintsTab({ complaints, onSelectComplaint }) {
+export function AllComplaintsTab({
+  complaints,
+  categoryTaxonomy = CATEGORY_TAXONOMY,
+  onSelectComplaint,
+}) {
   const [showFilters, setShowFilters] = useState(true);
   const [searchText, setSearchText] = useState('');
   const [sortBy, setSortBy] = useState('priority-desc');
@@ -53,7 +57,7 @@ export function AllComplaintsTab({ complaints, onSelectComplaint }) {
     const subs = new Set();
     if (selectedCategories.length > 0) {
       selectedCategories.forEach((cat) => {
-        (CATEGORY_TAXONOMY[cat] || []).forEach((s) => subs.add(s));
+        (categoryTaxonomy[cat] || []).forEach((s) => subs.add(s));
       });
     } else {
       complaints.forEach((c) => {
@@ -61,14 +65,14 @@ export function AllComplaintsTab({ complaints, onSelectComplaint }) {
       });
     }
     return Array.from(subs).sort((a, b) => a.localeCompare(b, 'id'));
-  }, [selectedCategories, complaints]);
+  }, [selectedCategories, complaints, categoryTaxonomy]);
 
   const handleToggleCategory = (cat) => {
     setSelectedCategories((prev) => {
       const next = toggleInList(prev, cat);
       // Bersihkan subkategori yang sudah tidak termasuk kategori terpilih
       if (next.length > 0) {
-        const allowed = new Set(next.flatMap((c) => CATEGORY_TAXONOMY[c] || []));
+        const allowed = new Set(next.flatMap((c) => categoryTaxonomy[c] || []));
         setSelectedSubcategories((subs) => subs.filter((s) => allowed.has(s)));
       }
       return next;
@@ -259,7 +263,7 @@ export function AllComplaintsTab({ complaints, onSelectComplaint }) {
                 Kategori (9 Taksonomi)
               </legend>
               <div className="mt-2 max-h-[210px] space-y-1.5 overflow-y-auto pr-1">
-                {Object.keys(CATEGORY_TAXONOMY).map((cat) => {
+                {Object.keys(categoryTaxonomy).map((cat) => {
                   const checked = selectedCategories.includes(cat);
                   const count = categoryCounts[cat] || 0;
                   return (

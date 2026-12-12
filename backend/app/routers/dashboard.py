@@ -3,13 +3,16 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Aduan, EvaluasiModel, FeedbackModel
-from ..schemas import envelope, fmt_iso_wib
+from ..models import Aduan, EvaluasiModel, FeedbackModel, Pengguna
+from ..schemas import RetrainModelRequest, envelope, fmt_iso_wib
+from ..security import require_pimpinan_action
+from ..services.audit_service import record_activity
+from ..services.ml_adapter import retrain_model
 
 router = APIRouter(tags=["Dashboard & Evaluasi"])
 
@@ -82,7 +85,7 @@ def dashboard_map(db: Session = Depends(get_db)):
 @router.get("/evaluation")
 @router.get("/evaluation/latest")
 def latest_evaluation(db: Session = Depends(get_db)):
-    ev = db.query(EvaluasiModel).order_by(desc(EvaluasiModel.dievaluasi_pada)).first()
+    ev = db.query(EvaluasiModel).order_by(desc(EvaluasiModel.dievaluasi_pada), desc(EvaluasiModel.id)).first()
     month_labels = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
     buckets = [{"month": m, "total": 0, "resolved": 0} for m in month_labels]
     for row in db.query(Aduan.tanggal_lapor, Aduan.status_tindak_lanjut).all():
@@ -134,4 +137,73 @@ def list_model_feedback(db: Session = Depends(get_db)):
             for r in rows
         ],
         meta={"pendingRetrainCount": sum(1 for r in rows if not r.sudah_dilatih)},
+    )
+
+
+@router.post("/evaluation/retrain")
+def trigger_retrain(
+    req: RetrainModelRequest,
+    db: Session = Depends(get_db),
+    actor: Pengguna = Depends(require_pimpinan_action),
+):
+    """Latih ulang model NLP menggunakan data latih + feedback operator dengan Safe Promotion Gate."""
+    try:
+        res = retrain_model(force_promote=req.forcePromote)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Gagal melatih ulang model: {exc}") from exc
+
+    metrics = res.get("metrics") or {}
+    promoted = bool(res.get("promoted"))
+    marked_count = 0
+
+    if promoted:
+        pending_rows = db.query(FeedbackModel).filter(FeedbackModel.sudah_dilatih.is_(False)).all()
+        marked_count = len(pending_rows)
+        for fb in pending_rows:
+            fb.sudah_dilatih = True
+
+        cm_payload = dict(metrics.get("confusionMatrix") or {})
+        if metrics.get("confusionPairs"):
+            cm_payload["topConfusions"] = metrics["confusionPairs"]
+
+        ev = EvaluasiModel(
+            versi_model=str(metrics.get("trainedAt") or "retrained"),
+            jumlah_data_latih=int(metrics.get("trainSamples") or 0),
+            jumlah_data_uji=int(metrics.get("testSamples") or 0),
+            macro_f1=float(metrics.get("macroF1") or 0.0),
+            akurasi=float(metrics.get("accuracy") or 0.0),
+            presisi_macro=float(metrics.get("precisionMacro") or 0.0),
+            recall_macro=float(metrics.get("recallMacro") or 0.0),
+            matriks_kebingungan=cm_payload,
+            data_simulasi=bool(metrics.get("isSimulationData", True)),
+        )
+        db.add(ev)
+
+    record_activity(
+        db,
+        jenis_aktivitas="RETRAIN_MODEL",
+        entitas_target="evaluasi_model",
+        ringkasan=(
+            f"{actor.nama_lengkap} menjalankan retrain model ML "
+            f"({'dipromosikan' if promoted else 'ditolak gate'}; {marked_count} feedback diproses)."
+        ),
+        detail={
+            "promoted": promoted,
+            "reason": res.get("reason"),
+            "previousMacroF1": res.get("previousMacroF1"),
+            "newMacroF1": metrics.get("macroF1"),
+            "markedFeedbackCount": marked_count,
+        },
+        actor=actor,
+    )
+    db.commit()
+
+    return envelope(
+        {
+            "promoted": promoted,
+            "previousMacroF1": res.get("previousMacroF1"),
+            "reason": res.get("reason"),
+            "markedFeedbackCount": marked_count,
+            "metrics": metrics,
+        }
     )

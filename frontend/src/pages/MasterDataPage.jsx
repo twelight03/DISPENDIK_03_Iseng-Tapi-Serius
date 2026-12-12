@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Check, CheckCircle2, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { AlertCircle, Check, CheckCircle2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { SimulationBadge } from '../components/badges/StatusBadges';
 import { Pagination, usePagination } from '../components/common/Pagination';
+import { isApiConfigured } from '../services/lenteraApi';
 
 function MasterCrudCard({
   title,
@@ -20,7 +21,7 @@ function MasterCrudCard({
   const [formError, setFormError] = useState('');
   const pagination = usePagination(items, 10);
 
-  const handleAddSubmit = (e) => {
+  const handleAddSubmit = async (e) => {
     e.preventDefault();
     const trimmed = newName.trim();
     if (trimmed.length < 2) {
@@ -32,11 +33,15 @@ function MasterCrudCard({
       return;
     }
     setFormError('');
-    onAdd(trimmed);
-    setNewName('');
+    try {
+      await onAdd(trimmed);
+      setNewName('');
+    } catch (err) {
+      setFormError(err?.message || 'Gagal menyimpan data.');
+    }
   };
 
-  const handleSaveEdit = (idx) => {
+  const handleSaveEdit = async (idx) => {
     const trimmed = editingValue.trim();
     if (trimmed.length < 2) {
       setFormError('Nama minimal 2 karakter.');
@@ -47,9 +52,13 @@ function MasterCrudCard({
       return;
     }
     setFormError('');
-    onEdit(idx, trimmed);
-    setEditingIndex(null);
-    setEditingValue('');
+    try {
+      await onEdit(idx, trimmed);
+      setEditingIndex(null);
+      setEditingValue('');
+    } catch (err) {
+      setFormError(err?.message || 'Gagal memperbarui data.');
+    }
   };
 
   return (
@@ -196,14 +205,60 @@ function MasterCrudCard({
 export function MasterDataPage({
   responsibleUnits,
   kecamatanList,
+  categoryRecords = [],
   onAddUnit,
   onEditUnit,
   onDeleteUnit,
   onAddKecamatan,
   onEditKecamatan,
   onDeleteKecamatan,
+  onAddCategory,
+  onDeleteCategory,
 }) {
   const [statusNotice, setStatusNotice] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [catName, setCatName] = useState('');
+  const [catSubs, setCatSubs] = useState('Umum');
+  const [catKeywords, setCatKeywords] = useState('');
+  const [catUnit, setCatUnit] = useState(responsibleUnits[0] || 'Sekretariat & Layanan Umum');
+  const [catSaving, setCatSaving] = useState(false);
+
+  const apiMode = isApiConfigured();
+
+  const handleCreateCategory = async (e) => {
+    e.preventDefault();
+    if (!onAddCategory) return;
+    const cleanName = catName.trim();
+    if (cleanName.length < 2) {
+      setActionError('Nama kategori baru minimal 2 karakter.');
+      return;
+    }
+    setActionError('');
+    setStatusNotice('');
+    setCatSaving(true);
+    try {
+      await onAddCategory({
+        name: cleanName,
+        subcategories: catSubs
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        keywords: catKeywords
+          .split(',')
+          .map((k) => k.trim().toLowerCase())
+          .filter(Boolean),
+        assignedUnit: catUnit,
+      });
+      setCatName('');
+      setCatSubs('Umum');
+      setCatKeywords('');
+      setStatusNotice(`Kategori dinamis "${cleanName}" berhasil ditambahkan dan disinkronkan ke ML.`);
+    } catch (err) {
+      setActionError(err?.message || 'Gagal menambahkan kategori baru.');
+    } finally {
+      setCatSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -211,13 +266,13 @@ export function MasterDataPage({
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-[22px] font-bold tracking-[-0.02em] text-[#111827]">
-              Data Master Unit &amp; Wilayah
+              Data Master Unit, Wilayah &amp; Kategori
             </h1>
             <SimulationBadge label="KHUSUS PIMPINAN" />
           </div>
           <p className="mt-1 text-[13px] text-[#4B5563]">
-            Kelola daftar Unit Penanggung Jawab dan Kecamatan Surabaya. Setiap perubahan otomatis
-            tersinkronisasi ke halaman Monitoring Tindak Lanjut dan Pemetaan Aduan.
+            Kelola daftar Unit Penanggung Jawab, Kecamatan Surabaya, dan Kategori Dinamis. Setiap perubahan otomatis
+            tersinkronisasi ke database Backend, halaman Monitoring, Pemetaan, dan modul ML.
           </p>
         </div>
       </div>
@@ -233,6 +288,16 @@ export function MasterDataPage({
         </div>
       )}
 
+      {actionError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-[8px] border border-[#FECDCA] bg-[#FEF3F2] px-4 py-3 text-[13px] font-medium text-[#B42318]"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{actionError}</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
         <MasterCrudCard
           title="Unit Penanggung Jawab"
@@ -240,20 +305,31 @@ export function MasterDataPage({
           items={responsibleUnits}
           placeholder="Tambah unit baru (mis. Bidang PAUD & PNF)"
           inputLabel="Nama unit penanggung jawab baru"
-          onAdd={(val) => {
-            onAddUnit(val);
+          onAdd={async (val) => {
+            setActionError('');
+            await onAddUnit(val);
             setStatusNotice(`Unit "${val}" berhasil ditambahkan ke Data Master.`);
           }}
-          onEdit={(idx, val) => {
-            onEditUnit(idx, val);
+          onEdit={async (idx, val) => {
+            setActionError('');
+            await onEditUnit(idx, val);
             setStatusNotice(`Nama unit berhasil diperbarui menjadi "${val}".`);
           }}
-          onDelete={(idx) => {
+          onDelete={async (idx) => {
+            setActionError('');
             const removed = responsibleUnits[idx];
-            onDeleteUnit(idx);
-            setStatusNotice(`Unit "${removed}" telah dihapus dari Data Master.`);
+            try {
+              await onDeleteUnit(idx);
+              setStatusNotice(`Unit "${removed}" telah dihapus dari Data Master.`);
+            } catch (err) {
+              setActionError(err?.message || 'Gagal menghapus unit.');
+            }
           }}
-          footerNote="Data tersimpan di penyimpanan lokal browser pada tahap prototipe dan siap dihubungkan ke tabel master MySQL di backend."
+          footerNote={
+            apiMode
+              ? 'Tersinkronisasi langsung dengan tabel unit_penanggung_jawab di Backend API.'
+              : 'Mode simulasi: data tersimpan di penyimpanan lokal browser.'
+          }
         />
 
         <MasterCrudCard
@@ -262,22 +338,129 @@ export function MasterDataPage({
           items={kecamatanList}
           placeholder="Tambah kecamatan baru..."
           inputLabel="Nama kecamatan baru"
-          onAdd={(val) => {
-            onAddKecamatan(val);
+          onAdd={async (val) => {
+            setActionError('');
+            await onAddKecamatan(val);
             setStatusNotice(`Kecamatan "${val}" berhasil ditambahkan ke Data Master.`);
           }}
-          onEdit={(idx, val) => {
-            onEditKecamatan(idx, val);
+          onEdit={async (idx, val) => {
+            setActionError('');
+            await onEditKecamatan(idx, val);
             setStatusNotice(`Nama kecamatan berhasil diperbarui menjadi "${val}".`);
           }}
-          onDelete={(idx) => {
+          onDelete={async (idx) => {
+            setActionError('');
             const removed = kecamatanList[idx];
-            onDeleteKecamatan(idx);
-            setStatusNotice(`Kecamatan "${removed}" telah dihapus dari Data Master.`);
+            try {
+              await onDeleteKecamatan(idx);
+              setStatusNotice(`Kecamatan "${removed}" telah dihapus dari Data Master.`);
+            } catch (err) {
+              setActionError(err?.message || 'Gagal menghapus kecamatan.');
+            }
           }}
           footerNote="Catatan GIS: 31 kecamatan bawaan terhubung langsung ke batas poligon GeoJSON resmi BPS (kode 3578). Kecamatan tambahan tetap tampil pada filter dan pencatatan wilayah."
         />
       </div>
+
+      {categoryRecords.length > 0 && (
+        <section className="lentera-panel overflow-hidden">
+          <div className="border-b border-[#E5EAF0] bg-[#F8FAFC] px-5 py-4">
+            <h2 className="font-display text-[15px] font-semibold text-[#111827]">
+              Taksonomi Kategori Aduan &amp; Sinkronisasi ML ({categoryRecords.length})
+            </h2>
+            <p className="mt-0.5 text-[12px] text-[#596370]">
+              Kategori baru yang ditambahkan Pimpinan otomatis disinkronkan ke tabel kategori &amp; registri hybrid ML.
+            </p>
+          </div>
+          <div className="space-y-4 p-5">
+            <form onSubmit={handleCreateCategory} className="grid grid-cols-1 gap-3 md:grid-cols-4">
+              <input
+                type="text"
+                value={catName}
+                onChange={(e) => setCatName(e.target.value)}
+                placeholder="Nama kategori baru..."
+                className="min-h-[38px] rounded-[6px] border border-[#758394] bg-white px-3 text-[13px]"
+              />
+              <input
+                type="text"
+                value={catSubs}
+                onChange={(e) => setCatSubs(e.target.value)}
+                placeholder="Subkategori (pisah koma)"
+                className="min-h-[38px] rounded-[6px] border border-[#758394] bg-white px-3 text-[13px]"
+              />
+              <input
+                type="text"
+                value={catKeywords}
+                onChange={(e) => setCatKeywords(e.target.value)}
+                placeholder="Kata kunci ML (pisah koma)"
+                className="min-h-[38px] rounded-[6px] border border-[#758394] bg-white px-3 text-[13px]"
+              />
+              <div className="flex gap-2">
+                <select
+                  value={catUnit}
+                  onChange={(e) => setCatUnit(e.target.value)}
+                  className="min-h-[38px] flex-1 rounded-[6px] border border-[#758394] bg-white px-2.5 text-[12px]"
+                >
+                  {responsibleUnits.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  disabled={catSaving}
+                  className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-[6px] bg-[#163A5F] px-3.5 text-[12px] font-medium text-white hover:bg-[#0F2A47] disabled:opacity-60"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>{catSaving ? '...' : 'Tambah'}</span>
+                </button>
+              </div>
+            </form>
+
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+              {categoryRecords.map((cat) => (
+                <div
+                  key={cat.id || cat.name}
+                  className="flex items-start justify-between gap-2 rounded-[6px] border border-[#E5EAF0] bg-[#FAFBFC] p-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-[13px] font-semibold text-[#111827]">
+                        {cat.name}
+                      </span>
+                      <span className="rounded-[4px] border border-[#D9E0E8] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#4B5563]">
+                        {cat.isDefault ? 'Bawaan' : 'Dinamis'}
+                      </span>
+                    </div>
+                    <p className="mt-1 truncate text-[11px] text-[#596370]">
+                      {(cat.subcategories || []).join(' · ')}
+                    </p>
+                  </div>
+                  {!cat.isDefault && onDeleteCategory && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setActionError('');
+                        try {
+                          await onDeleteCategory(cat.id);
+                          setStatusNotice(`Kategori dinamis "${cat.name}" berhasil dihapus.`);
+                        } catch (err) {
+                          setActionError(err?.message || 'Gagal menghapus kategori.');
+                        }
+                      }}
+                      aria-label={`Hapus kategori ${cat.name}`}
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] text-[#4B5563] hover:bg-[#FEF3F2] hover:text-[#B42318]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

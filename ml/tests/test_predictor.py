@@ -254,3 +254,64 @@ def test_spam_pii_multi_school_district_conflict_and_appreciation():
     assert res_allegation["isUnverifiedAllegation"] is True
     assert res_allegation["priorityScore"] < res_direct["priorityScore"]
     assert res_allegation["verificationStatus"] == "Perlu Tinjauan"
+
+
+def test_qa_findings_date_amount_extraction_spam_ngram_and_calibration():
+    predictor = LenteraPredictor()
+
+    # FIND-004: Structured date & Rupiah amount extraction without leaking PII
+    res_ent = predictor.predict(
+        raw_text=(
+            "Pada tanggal 12 Desember 2026 terjadi tarikan iuran wajib Rp250.000 per siswa "
+            "di SMP Negeri 6 Surabaya. Hubungi 081234567890."
+        ),
+        channel="WargaKu",
+    )
+    assert "12 Desember 2026" in res_ent["extractedDates"]
+    assert "Rp250.000" in res_ent["extractedAmounts"]
+    assert "081234567890" not in " ".join(res_ent["extractedAmounts"])
+
+    # FIND-008: Repeated n-gram spam gets messageType=test_or_spam
+    res_rep = predictor.predict(
+        raw_text="tolong cek kirim tolong cek kirim tolong cek kirim tolong cek kirim",
+        channel="WargaKu",
+    )
+    assert res_rep["isSpamOrLowSignal"] is True
+    assert res_rep["messageType"] == "test_or_spam"
+    assert res_rep["category"] == "Lainnya"
+
+    # FIND-003: Short vague ungrounded input caps confidenceTier to Rendah
+    res_vague_short = predictor.predict(
+        raw_text="Tolong bantu urusan sekolah saya, saya belum bisa menjelaskan detailnya.",
+        channel="WargaKu",
+    )
+    assert res_vague_short["confidenceTier"] == "Rendah"
+    assert res_vague_short["verificationStatus"] == "Perlu Tinjauan"
+
+    # FIND-007: Unrelated Sarpras problems at the same school do NOT falsely trigger duplicate
+    existing = [
+        {
+            "id": "AD-2026-0912",
+            "rawText": "Toilet siswa di SMP Negeri 2 Surabaya rusak parah dan saluran air mampet.",
+            "category": "Sarana dan Prasarana",
+            "npsn": "20532559",
+        }
+    ]
+    res_diff_issue = predictor.predict(
+        raw_text="Kabel listrik di dekat lapangan SMP Negeri 2 Surabaya terkelupas dan membahayakan.",
+        channel="WargaKu",
+        existing_complaints=existing,
+    )
+    assert res_diff_issue["potentialDuplicateOf"] is None
+
+    # FIND-002: Clear separation between Tenaga Pendidik and Pembelajaran
+    res_gtk = predictor.predict(
+        raw_text="Oknum guru piket di SMP Negeri 2 Surabaya sering datang terlambat dan jarang masuk kelas.",
+        channel="WargaKu",
+    )
+    res_learn = predictor.predict(
+        raw_text="Jadwal pelajaran dan penilaian remedial kurikulum di SMP Negeri 2 Surabaya sering berubah.",
+        channel="WargaKu",
+    )
+    assert res_gtk["category"] == "Tenaga Pendidik"
+    assert res_learn["category"] == "Pembelajaran"

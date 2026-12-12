@@ -39,6 +39,7 @@ function getSchoolLevelTag(schoolName) {
 export function MapPage({
   complaints,
   kecamatanList = SURABAYA_KECAMATAN,
+  schoolsList = SCHOOL_REFERENCES,
   isLoading,
   error,
   onRetry,
@@ -60,9 +61,9 @@ export function MapPage({
 
   const schoolRefMap = useMemo(() => {
     const map = new Map();
-    SCHOOL_REFERENCES.forEach((ref) => map.set(ref.npsn, ref));
+    schoolsList.forEach((ref) => map.set(ref.npsn, ref));
     return map;
-  }, []);
+  }, [schoolsList]);
 
   const availableCategories = useMemo(() => {
     const set = new Set();

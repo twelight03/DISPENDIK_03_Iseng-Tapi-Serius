@@ -1,7 +1,7 @@
 {
   "modelName": "TF-IDF (Word 1-2 + Char 3-5) + CalibratedClassifierCV(LinearSVC)",
   "isSimulationData": true,
-  "trainedAt": "2026-12-11T03:03:42+07:00",
+  "trainedAt": "2026-12-12T15:55:49+07:00",
   "totalSamples": 3033,
   "trainSamples": 2426,
   "testSamples": 607,

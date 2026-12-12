@@ -94,10 +94,22 @@ def record_ml_feedback(
     fb_path.parent.mkdir(parents=True, exist_ok=True)
     entry = {
         "complaintId": complaint_id,
-        "rawText": raw_text,
+        "raw_text": str(raw_text).strip(),
         "category": corrected_category,
         "subcategory": corrected_subcategory or "",
-        "actor": actor,
+        "verified_by": actor,
     }
     with fb_path.open("a", encoding="utf-8") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def retrain_model(force_promote: bool = False) -> Dict[str, Any]:
+    """Latih ulang model ML dengan data latih + feedback_labels.jsonl melalui Safe Promotion Gate."""
+    if settings.ML_MODE == "stub":
+        raise RuntimeError("Mode ML stub aktif; latih ulang model membutuhkan ML_MODE=model.")
+    from src.trainer import train_and_promote
+
+    result = train_and_promote(force_promote=force_promote)
+    if result.get("promoted"):
+        reload_predictor()
+    return result

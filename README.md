@@ -124,7 +124,7 @@ Data master (`kecamatan`, `sekolah`, `kategori`, `unit_penanggung_jawab`) sudah 
 
 ```powershell
 cd backend
-..\ml\.venv\Scripts\python.exe scripts\seed_db.py
+.\venv\Scripts\python.exe scripts\seed_db.py
 ```
 
 ---
@@ -157,14 +157,16 @@ VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
 
 ### 3. Pasang Dependensi & Jalankan Backend (Port `8000`)
 ```powershell
-# Buat virtual environment (cukup sekali)
-python -m venv ml\.venv
-ml\.venv\Scripts\pip.exe install -r ml\requirements.txt
-ml\.venv\Scripts\pip.exe install -r backend\requirements.txt
+# Buat virtual environment Backend & ML (cukup sekali)
+python -m venv backend\venv
+backend\venv\Scripts\pip.exe install -r backend\requirements.txt
+
+python -m venv ml\venv
+ml\venv\Scripts\pip.exe install -r ml\requirements.txt
 
 # Jalankan server FastAPI
 cd backend
-..\ml\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+.\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 Dokumentasi API interaktif otomatis tersedia di `http://127.0.0.1:8000/docs`.
 
@@ -192,11 +194,11 @@ Buka browser ke `http://127.0.0.1:5173`.
 ```powershell
 # Tes Backend (31 tes: unit, integrasi, E2E, keamanan)
 cd backend
-..\ml\.venv\Scripts\python.exe -m pytest tests/ -q
+.\venv\Scripts\python.exe -m pytest tests/ -q
 
 # Tes ML/NLP (22 tes: klasifikasi, entity resolution, duplikasi, prioritas, PII)
 cd ..\ml
-.\.venv\Scripts\python.exe -m pytest tests/ -q
+.\venv\Scripts\python.exe -m pytest tests/ -q
 
 # Build Produksi Frontend
 cd ..\frontend

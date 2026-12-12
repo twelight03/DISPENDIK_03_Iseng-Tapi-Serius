@@ -587,7 +587,7 @@ export const MOCK_COMPLAINTS = [
     rawText:
       'Penyaluran bantuan seragam siswa kurang mampu di SMP Negeri 2 Surabaya sempat tertunda untuk 4 siswa baru karena sinkronisasi data.',
     category: 'Bantuan Pendidikan',
-    subcategory: 'Bantuan siswa',
+    subcategory: 'Program bantuan siswa',
     confidenceScore: 0.922,
     confidenceTier: 'Tinggi',
     verificationStatus: 'Terverifikasi Operator',
@@ -661,7 +661,7 @@ export const MOCK_COMPLAINTS = [
     rawText:
       'Jadwal pembelajaran proyek kokurikuler di SMP Negeri 1 Surabaya terlalu padat menjelang asesmen akhir semester sehingga siswa kelelahan.',
     category: 'Pembelajaran',
-    subcategory: 'Jadwal',
+    subcategory: 'Kurikulum/jadwal',
     confidenceScore: 0.861,
     confidenceTier: 'Tinggi',
     verificationStatus: 'Terverifikasi Operator',

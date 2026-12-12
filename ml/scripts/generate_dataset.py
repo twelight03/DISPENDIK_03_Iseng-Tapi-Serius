@@ -161,15 +161,18 @@ TEMPLATES = {
             "guru mata pelajaran di {school} sering terlambat masuk kelas {duration} sehingga jam belajar kosong",
             "oknum guru di {school} jarang masuk mengajar dan sering meninggalkan kelas tanpa tugas jelas",
             "kedisiplinan guru piket di {school} kurang karena sering datang telat dan pulang cepat",
+            "kehadiran tenaga pendidik di {school} tidak konsisten dan guru kelas sering absen {duration}",
         ]),
         ("Perilaku/etika", [
             "sikap oknum guru di {school} yang sering membentak dan mempermalukan siswa di depan kelas",
             "etika komunikasi guru di {school} sangat kasar saat menanggapi pertanyaan orang tua",
             "guru di {school} bersikap tidak sopan dan memarahi murid secara berlebihan",
+            "perilaku wali kelas di {school} kurang ramah saat melayani konsultasi orang tua murid",
         ]),
         ("Kompetensi mengajar", [
             "cara mengajar guru di {school} hanya memberi tugas foto tanpa menjelaskan materi pelajaran",
             "beberapa siswa kesulitan memahami pelajaran karena guru di {school} tidak menerangkan materi",
+            "kompetensi guru dalam mendampingi siswa kelas 8 di {school} dikeluhkan wali murid",
         ]),
         ("Ketersediaan guru", [
             "kekurangan guru matematika dan bahasa Inggris di {school} {duration} karena guru sebelumnya pensiun",
@@ -181,15 +184,18 @@ TEMPLATES = {
             "proses belajar mengajar di {school} tidak efektif karena tugas menumpuk tanpa umpan balik",
             "jam pelajaran efektif di {school} sering terpotong kegiatan non akademik {duration}",
             "kegiatan pembelajaran di {school} terasa tidak nyaman karena perubahan metode mendadak",
+            "materi pelajaran dan bahan ajar semester ini di {school} belum tersampaikan sesuai silabus",
         ]),
         ("Kurikulum/jadwal", [
             "jadwal pelajaran di {school} sering diubah mendadak tanpa pemberitahuan ke orang tua",
             "penerapan kurikulum dan jam pulang siswa di {school} terlalu sore dan melelahkan",
             "kalender akademik serta jadwal ulangan di {school} tidak konsisten {duration}",
+            "perubahan jadwal belajar dan pembagian mata pelajaran di {school} membingungkan siswa",
         ]),
         ("Penilaian", [
             "penilaian ujian dan hasil remedial siswa di {school} tidak transparan dan sulit dikonfirmasi",
             "transparansi nilai asesmen tengah semester di {school} belum disampaikan ke wali murid",
+            "bobot penilaian tugas dan nilai rapor semester di {school} tidak dijelaskan dalam kurikulum",
         ]),
         ("Kegiatan ekstrakurikuler", [
             "kegiatan ekstrakurikuler pramuka dan kokurikuler di {school} tidak memiliki jadwal jelas",
@@ -323,9 +329,13 @@ TEMPLATES_SUROBOYOAN = {
         ]),
         ("Ketersediaan guru", [
             "ning {school} kekurangan guru matematika {duration}, durung ana guru pengganti",
+            "kelas 7 ning {school} guru waline kosong durung ana pengganti {duration}",
         ]),
     ],
     "Pembelajaran": [
+        ("Proses belajar mengajar", [
+            "proses belajar ambek materi pelajaran ning {school} gak jalan efektif {duration}",
+        ]),
         ("Kurikulum/jadwal", [
             "jadwal pelajaran ning {school} kerep diganti dadakan tanpa kabar nang wong tuo",
             "jam mulih sekolahane {school} kesoren pol, arek-arek kesel kabeh {duration}",

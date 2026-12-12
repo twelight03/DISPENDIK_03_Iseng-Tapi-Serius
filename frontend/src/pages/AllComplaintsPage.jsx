@@ -9,7 +9,11 @@ import {
 } from 'lucide-react';
 import { AllComplaintsTab } from '../components/ingestion/AllComplaintsTab';
 import { CATEGORY_TAXONOMY, STATUSES } from '../data/referenceData';
-import { getComplaintsExportUrl, purgeCompletedComplaints } from '../services/lenteraApi';
+import {
+  downloadExportFile,
+  getComplaintsExportUrl,
+  purgeCompletedComplaints,
+} from '../services/lenteraApi';
 
 const EXPORT_COLUMNS = [
   { key: 'id', label: 'ID Aduan' },
@@ -29,9 +33,13 @@ const EXPORT_COLUMNS = [
   { key: 'catatan_penyelesaian', label: 'Catatan Penyelesaian' },
 ];
 
-const CATEGORIES = Object.keys(CATEGORY_TAXONOMY);
-
-export function AllComplaintsPage({ complaints = [], onOpenDetail, onRefreshComplaints }) {
+export function AllComplaintsPage({
+  complaints = [],
+  categoryTaxonomy = CATEGORY_TAXONOMY,
+  onOpenDetail,
+  onRefreshComplaints,
+}) {
+  const categories = useMemo(() => Object.keys(categoryTaxonomy), [categoryTaxonomy]);
   const [panelOpen, setPanelOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -196,7 +204,7 @@ export function AllComplaintsPage({ complaints = [], onOpenDetail, onRefreshComp
                 className="mt-1 w-full rounded-[6px] border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px]"
               >
                 <option value="">Semua Kategori</option>
-                {CATEGORIES.map((c) => (
+                {categories.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -250,24 +258,38 @@ export function AllComplaintsPage({ complaints = [], onOpenDetail, onRefreshComp
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5EAF0] pt-3">
             <div className="flex flex-wrap items-center gap-2">
               {csvUrl && (
-                <a
-                  href={csvUrl}
-                  download="lentera_aduan_export.csv"
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setError(null);
+                    try {
+                      await downloadExportFile(csvUrl, 'lentera_aduan_export.csv');
+                    } catch (err) {
+                      setError(err?.message || 'Gagal mengunduh file CSV.');
+                    }
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#163A5F] bg-white px-3 py-2 text-[12px] font-semibold text-[#163A5F] hover:bg-[#F1F5F9]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Unduh CSV
-                </a>
+                </button>
               )}
               {xlsxUrl && (
-                <a
-                  href={xlsxUrl}
-                  download="lentera_aduan_export.xlsx"
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setError(null);
+                    try {
+                      await downloadExportFile(xlsxUrl, 'lentera_aduan_export.xlsx');
+                    } catch (err) {
+                      setError(err?.message || 'Gagal mengunduh file Excel.');
+                    }
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#163A5F] px-3.5 py-2 text-[12px] font-semibold text-white hover:bg-[#1E4A76]"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5" />
                   Unduh Excel (.xlsx)
-                </a>
+                </button>
               )}
             </div>
 
@@ -286,7 +308,11 @@ export function AllComplaintsPage({ complaints = [], onOpenDetail, onRefreshComp
         </section>
       )}
 
-      <AllComplaintsTab complaints={complaints} onOpenDetail={onOpenDetail} />
+      <AllComplaintsTab
+        complaints={complaints}
+        categoryTaxonomy={categoryTaxonomy}
+        onSelectComplaint={onOpenDetail}
+      />
     </div>
   );
 }

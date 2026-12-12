@@ -1,9 +1,44 @@
 import { MOCK_COMPLAINTS } from '../data/mockComplaints';
-import { MONTHLY_TREND_2026_SIMULATION, SCHOOL_REFERENCES } from '../data/referenceData';
+import {
+  CATEGORY_TAXONOMY,
+  MONTHLY_TREND_2026_SIMULATION,
+  SCHOOL_REFERENCES,
+  SURABAYA_KECAMATAN,
+} from '../data/referenceData';
 import { processComplaintLocal } from '../utils/lenteraEngine';
-import { validateStatusTransition } from '../utils/statusTransition';
+import { RESPONSIBLE_UNITS, validateStatusTransition } from '../utils/statusTransition';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+
+export function isApiConfigured() {
+  return Boolean(API_BASE_URL);
+}
+
+export function getStoredToken() {
+  try {
+    return window.sessionStorage.getItem('lentera_token') || '';
+  } catch {
+    return '';
+  }
+}
+
+export function getStoredUser() {
+  try {
+    const raw = window.sessionStorage.getItem('lentera_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearAuthSession() {
+  try {
+    window.sessionStorage.removeItem('lentera_token');
+    window.sessionStorage.removeItem('lentera_user');
+  } catch {
+    // Abaikan jika sessionStorage tidak tersedia
+  }
+}
 
 function getActiveRoleHeader() {
   try {
@@ -13,21 +48,115 @@ function getActiveRoleHeader() {
   }
 }
 
+function buildAuthHeaders(extraHeaders = {}) {
+  const token = getStoredToken();
+  const headers = {
+    'X-Lentera-Role': getActiveRoleHeader(),
+    ...extraHeaders,
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 async function fetchJson(path, options = {}) {
   const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
-      'X-Lentera-Role': getActiveRoleHeader(),
-      ...(options.headers || {}),
+      ...buildAuthHeaders(options.headers || {}),
     },
-    ...options,
   });
 
   if (!response.ok) {
-    throw new Error(`Permintaan gagal dengan status HTTP ${response.status}`);
+    let message = `Permintaan gagal dengan status HTTP ${response.status}`;
+    try {
+      const errBody = await response.json();
+      message = errBody?.error?.message || errBody?.detail || message;
+    } catch {
+      // Abaikan jika body bukan JSON
+    }
+    const err = new Error(message);
+    err.status = response.status;
+    throw err;
   }
 
   return response.json();
+}
+
+export async function login(username, password) {
+  if (!API_BASE_URL) {
+    const normalized = String(username || '').trim().toLowerCase();
+    const role = normalized === 'pimpinan' ? 'Pimpinan' : 'Operator';
+    const fakeUser = {
+      id: role === 'Pimpinan' ? 2 : 1,
+      username: normalized || 'operator',
+      fullName:
+        role === 'Pimpinan'
+          ? 'Pimpinan Dinas Pendidikan Surabaya'
+          : 'Operator Layanan Dispendik',
+      role,
+    };
+    try {
+      window.sessionStorage.setItem('lentera_token', 'sim-token');
+      window.sessionStorage.setItem('lentera_user', JSON.stringify(fakeUser));
+      window.sessionStorage.setItem('lentera_role', role.toLowerCase());
+    } catch {
+      // Abaikan
+    }
+    return { data: { accessToken: 'sim-token', user: fakeUser }, meta: { isSimulation: true }, error: null };
+  }
+
+  const res = await fetchJson('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  });
+  const token = res?.data?.accessToken;
+  const user = res?.data?.user;
+  if (token && user) {
+    try {
+      window.sessionStorage.setItem('lentera_token', token);
+      window.sessionStorage.setItem('lentera_user', JSON.stringify(user));
+      window.sessionStorage.setItem('lentera_role', String(user.role || 'operator').toLowerCase());
+    } catch {
+      // Abaikan
+    }
+  }
+  return res;
+}
+
+export async function fetchCurrentUser() {
+  if (!API_BASE_URL) {
+    return { data: getStoredUser(), meta: { isSimulation: true }, error: null };
+  }
+  return fetchJson('/auth/me');
+}
+
+export async function downloadExportFile(url, fallbackFilename) {
+  if (!url) return;
+  const response = await fetch(url, {
+    headers: buildAuthHeaders(),
+  });
+  if (!response.ok) {
+    let message = `Gagal mengunduh file (HTTP ${response.status})`;
+    try {
+      const errBody = await response.json();
+      message = errBody?.error?.message || errBody?.detail || message;
+    } catch {
+      // Abaikan
+    }
+    throw new Error(message);
+  }
+  const blob = await response.blob();
+  const objectUrl = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = fallbackFilename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(objectUrl);
 }
 
 export async function getComplaints(filters = {}) {
@@ -369,5 +498,159 @@ export async function purgeAuditLogs(payload) {
   return fetchJson('/audit/logs/purge', {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+export async function getSchools(params = {}) {
+  if (API_BASE_URL) {
+    const qs = new URLSearchParams();
+    qs.set('limit', String(params.limit || 2000));
+    if (params.q) qs.set('q', params.q);
+    if (params.kecamatan) qs.set('kecamatan', params.kecamatan);
+    if (params.level) qs.set('level', params.level);
+    return fetchJson(`/schools?${qs.toString()}`);
+  }
+  return {
+    data: SCHOOL_REFERENCES,
+    meta: { isSimulation: true, total: SCHOOL_REFERENCES.length },
+    error: null,
+  };
+}
+
+export async function getMasterUnits() {
+  if (API_BASE_URL) {
+    return fetchJson('/master/units');
+  }
+  return {
+    data: RESPONSIBLE_UNITS.map((name, idx) => ({ id: idx + 1, name, isActive: true })),
+    meta: { isSimulation: true },
+    error: null,
+  };
+}
+
+export async function createMasterUnit(name) {
+  if (!API_BASE_URL) {
+    return { data: { id: Date.now(), name, isActive: true }, meta: { isSimulation: true }, error: null };
+  }
+  return fetchJson('/master/units', {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function updateMasterUnit(unitId, name) {
+  if (!API_BASE_URL) {
+    return { data: { id: unitId, name, isActive: true }, meta: { isSimulation: true }, error: null };
+  }
+  return fetchJson(`/master/units/${encodeURIComponent(unitId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function deleteMasterUnit(unitId) {
+  if (!API_BASE_URL) {
+    return { data: { deleted: true, id: unitId }, meta: { isSimulation: true }, error: null };
+  }
+  return fetchJson(`/master/units/${encodeURIComponent(unitId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function getMasterDistricts() {
+  if (API_BASE_URL) {
+    return fetchJson('/master/districts');
+  }
+  return {
+    data: SURABAYA_KECAMATAN.map((name, idx) => ({ id: idx + 1, name, hasGeojson: true, isActive: true })),
+    meta: { isSimulation: true },
+    error: null,
+  };
+}
+
+export async function createMasterDistrict(payload) {
+  const body = typeof payload === 'string' ? { name: payload } : payload;
+  if (!API_BASE_URL) {
+    return { data: { id: Date.now(), name: body.name, hasGeojson: false, isActive: true }, meta: { isSimulation: true }, error: null };
+  }
+  return fetchJson('/master/districts', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export async function updateMasterDistrict(districtId, payload) {
+  const body = typeof payload === 'string' ? { name: payload } : payload;
+  if (!API_BASE_URL) {
+    return { data: { id: districtId, name: body.name, isActive: true }, meta: { isSimulation: true }, error: null };
+  }
+  return fetchJson(`/master/districts/${encodeURIComponent(districtId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+
+export async function deleteMasterDistrict(districtId) {
+  if (!API_BASE_URL) {
+    return { data: { deleted: true, id: districtId }, meta: { isSimulation: true }, error: null };
+  }
+  return fetchJson(`/master/districts/${encodeURIComponent(districtId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function getMasterCategories() {
+  if (API_BASE_URL) {
+    return fetchJson('/master/categories');
+  }
+  return {
+    data: Object.entries(CATEGORY_TAXONOMY).map(([name, subcategories], idx) => ({
+      id: idx + 1,
+      name,
+      subcategories,
+      isDefault: true,
+    })),
+    meta: { isSimulation: true },
+    error: null,
+  };
+}
+
+export async function createMasterCategory(payload) {
+  if (!API_BASE_URL) {
+    return {
+      data: { id: Date.now(), name: payload.name, subcategories: payload.subcategories || ['Umum'], isDefault: false },
+      meta: { isSimulation: true },
+      error: null,
+    };
+  }
+  return fetchJson('/master/categories', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteMasterCategory(categoryId) {
+  if (!API_BASE_URL) {
+    return { data: { deleted: true, id: categoryId }, meta: { isSimulation: true }, error: null };
+  }
+  return fetchJson(`/master/categories/${encodeURIComponent(categoryId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function retrainModel(forcePromote = false) {
+  if (!API_BASE_URL) {
+    return {
+      data: {
+        promoted: false,
+        reason: 'Mode simulasi lokal aktif; hubungkan Backend API untuk melatih ulang model ML.',
+      },
+      meta: { isSimulation: true },
+      error: null,
+    };
+  }
+  return fetchJson('/evaluation/retrain', {
+    method: 'POST',
+    body: JSON.stringify({ forcePromote }),
   });
 }

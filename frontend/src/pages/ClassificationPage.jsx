@@ -63,12 +63,18 @@ function getVerificationReasons(complaint) {
   return reasons;
 }
 
-export function ClassificationPage({ complaints, onUpdateComplaint }) {
+export function ClassificationPage({
+  complaints,
+  schoolsList = SCHOOL_REFERENCES,
+  categoryTaxonomy = CATEGORY_TAXONOMY,
+  onUpdateComplaint,
+}) {
   const { isOperator } = useRole();
   const [queueTab, setQueueTab] = useState('unverified');
   const [dupCategoryFilter, setDupCategoryFilter] = useState('all');
   const [queueSort, setQueueSort] = useState('confidence-asc');
   const [selectedId, setSelectedId] = useState(null);
+  const [schoolFilterText, setSchoolFilterText] = useState('');
 
   // Draft form state for the selected complaint
   const [draftCategory, setDraftCategory] = useState('');
@@ -180,12 +186,31 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
     setDraftSubcategory(selectedComplaint.subcategory);
     setDraftScope(selectedComplaint.objectScope);
     setDraftNpsn(selectedComplaint.npsn || '');
+    setSchoolFilterText('');
     setSaveError(null);
   }, [selectedComplaint]);
 
   const subcategoryOptions = useMemo(() => {
-    return CATEGORY_TAXONOMY[draftCategory] || [];
-  }, [draftCategory]);
+    return categoryTaxonomy[draftCategory] || ['Umum'];
+  }, [categoryTaxonomy, draftCategory]);
+
+  const filteredSchools = useMemo(() => {
+    const q = schoolFilterText.trim().toLowerCase();
+    const base = q
+      ? schoolsList.filter(
+          (s) =>
+            (s.schoolName || '').toLowerCase().includes(q) ||
+            (s.npsn || '').includes(q) ||
+            (s.kecamatan || '').toLowerCase().includes(q)
+        )
+      : schoolsList;
+    const sliced = base.slice(0, 150);
+    if (draftNpsn && !sliced.some((s) => s.npsn === draftNpsn)) {
+      const selected = schoolsList.find((s) => s.npsn === draftNpsn);
+      if (selected) return [selected, ...sliced];
+    }
+    return sliced;
+  }, [schoolsList, schoolFilterText, draftNpsn]);
 
   const hasChanges = useMemo(() => {
     if (!selectedComplaint) return false;
@@ -199,7 +224,7 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
 
   const handleCategoryChange = (nextCategory) => {
     setDraftCategory(nextCategory);
-    const nextSubs = CATEGORY_TAXONOMY[nextCategory] || [];
+    const nextSubs = categoryTaxonomy[nextCategory] || ['Umum'];
     setDraftSubcategory(nextSubs[0] || '');
   };
 
@@ -611,7 +636,7 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
                       onChange={(e) => handleCategoryChange(e.target.value)}
                       className="mt-1.5 min-h-[40px] w-full rounded-[6px] border border-[#758394] bg-white px-3 text-[13px] text-[#111827] disabled:bg-[#F4F6F9]"
                     >
-                      {Object.keys(CATEGORY_TAXONOMY).map((cat) => (
+                      {Object.keys(categoryTaxonomy).map((cat) => (
                         <option key={cat} value={cat}>
                           {cat}
                         </option>
@@ -673,8 +698,18 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
                       htmlFor="cls-school"
                       className="block text-[12px] font-semibold text-[#111827]"
                     >
-                      Sekolah &amp; NPSN (Referensi Kemendikdasmen)
+                      Sekolah &amp; NPSN ({schoolsList.length.toLocaleString('id-ID')} Referensi)
                     </label>
+                    {draftScope === 'Sekolah Spesifik' && schoolsList.length > 20 && (
+                      <input
+                        type="search"
+                        value={schoolFilterText}
+                        disabled={!isOperator}
+                        onChange={(e) => setSchoolFilterText(e.target.value)}
+                        placeholder="Filter nama sekolah, NPSN, atau kecamatan..."
+                        className="mt-1.5 min-h-[34px] w-full rounded-[6px] border border-[#CBD5E1] bg-white px-2.5 text-[12px] text-[#111827]"
+                      />
+                    )}
                     <select
                       id="cls-school"
                       value={draftScope === 'Sekolah Spesifik' ? draftNpsn : ''}
@@ -687,7 +722,7 @@ export function ClassificationPage({ complaints, onUpdateComplaint }) {
                           ? '-- Pilih satuan pendidikan --'
                           : 'Tidak memerlukan NPSN (masuk belum terpetakan)'}
                       </option>
-                      {SCHOOL_REFERENCES.map((school) => (
+                      {filteredSchools.map((school) => (
                         <option key={school.npsn} value={school.npsn}>
                           {school.schoolName} ({school.npsn} · Kec. {school.kecamatan})
                         </option>

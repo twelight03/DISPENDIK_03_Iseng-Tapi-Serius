@@ -14,11 +14,12 @@ from ..models import Kategori, Kecamatan, Pengguna, Sekolah, UnitPenanggungJawab
 from ..schemas import (
     CategoryCreateRequest,
     DistrictCreateRequest,
+    DistrictUpdateRequest,
     UnitCreateRequest,
     envelope,
     serialize_school,
 )
-from ..security import require_pimpinan
+from ..security import require_pimpinan_action
 from ..services.audit_service import record_activity
 from ..services.ml_adapter import reload_predictor
 
@@ -31,7 +32,7 @@ def list_schools(
     kecamatan: Optional[str] = None,
     level: Optional[str] = None,
     page: int = Query(1, ge=1),
-    limit: int = Query(25, ge=1, le=200),
+    limit: int = Query(25, ge=1, le=2000),
     db: Session = Depends(get_db),
 ):
     query = db.query(Sekolah)
@@ -67,12 +68,18 @@ def list_units(db: Session = Depends(get_db)):
 def create_unit(
     req: UnitCreateRequest,
     db: Session = Depends(get_db),
-    actor: Pengguna = Depends(require_pimpinan),
+    actor: Pengguna = Depends(require_pimpinan_action),
 ):
-    if db.query(UnitPenanggungJawab).filter(UnitPenanggungJawab.nama_unit == req.name).first():
+    clean_name = req.name.strip()
+    if db.query(UnitPenanggungJawab).filter(UnitPenanggungJawab.nama_unit == clean_name, UnitPenanggungJawab.aktif.is_(True)).first():
         raise HTTPException(status_code=409, detail="Unit penanggung jawab sudah ada.")
-    u = UnitPenanggungJawab(nama_unit=req.name)
-    db.add(u)
+    existing_inactive = db.query(UnitPenanggungJawab).filter(UnitPenanggungJawab.nama_unit == clean_name, UnitPenanggungJawab.aktif.is_(False)).first()
+    if existing_inactive:
+        existing_inactive.aktif = True
+        u = existing_inactive
+    else:
+        u = UnitPenanggungJawab(nama_unit=clean_name)
+        db.add(u)
     db.flush()
     record_activity(
         db,
@@ -87,16 +94,57 @@ def create_unit(
     return envelope({"id": u.id, "name": u.nama_unit, "isActive": u.aktif})
 
 
+@router.patch("/master/units/{unit_id}")
+def update_unit(
+    unit_id: int,
+    req: UnitCreateRequest,
+    db: Session = Depends(get_db),
+    actor: Pengguna = Depends(require_pimpinan_action),
+):
+    u = db.query(UnitPenanggungJawab).filter(UnitPenanggungJawab.id == unit_id, UnitPenanggungJawab.aktif.is_(True)).first()
+    if not u:
+        raise HTTPException(status_code=404, detail="Unit penanggung jawab tidak ditemukan.")
+    clean_name = req.name.strip()
+    dup = (
+        db.query(UnitPenanggungJawab)
+        .filter(UnitPenanggungJawab.nama_unit == clean_name, UnitPenanggungJawab.id != unit_id, UnitPenanggungJawab.aktif.is_(True))
+        .first()
+    )
+    if dup:
+        raise HTTPException(status_code=409, detail="Nama unit penanggung jawab sudah ada.")
+    old_name = u.nama_unit
+    u.nama_unit = clean_name
+    record_activity(
+        db,
+        jenis_aktivitas="KELOLA_MASTER",
+        entitas_target="unit_penanggung_jawab",
+        id_target=str(u.id),
+        ringkasan=f"{actor.nama_lengkap} mengubah nama unit '{old_name}' menjadi '{clean_name}'.",
+        actor=actor,
+    )
+    db.commit()
+    db.refresh(u)
+    return envelope({"id": u.id, "name": u.nama_unit, "isActive": u.aktif})
+
+
 @router.delete("/master/units/{unit_id}")
 def delete_unit(
     unit_id: int,
     db: Session = Depends(get_db),
-    _: Pengguna = Depends(require_pimpinan),
+    actor: Pengguna = Depends(require_pimpinan_action),
 ):
     u = db.query(UnitPenanggungJawab).filter(UnitPenanggungJawab.id == unit_id).first()
     if not u:
         raise HTTPException(status_code=404, detail="Unit tidak ditemukan.")
     u.aktif = False
+    record_activity(
+        db,
+        jenis_aktivitas="KELOLA_MASTER",
+        entitas_target="unit_penanggung_jawab",
+        id_target=str(u.id),
+        ringkasan=f"{actor.nama_lengkap} menonaktifkan unit penanggung jawab '{u.nama_unit}'.",
+        actor=actor,
+    )
     db.commit()
     return envelope({"deleted": True, "id": unit_id})
 
@@ -122,15 +170,90 @@ def list_districts(db: Session = Depends(get_db)):
 def create_district(
     req: DistrictCreateRequest,
     db: Session = Depends(get_db),
-    _: Pengguna = Depends(require_pimpinan),
+    actor: Pengguna = Depends(require_pimpinan_action),
 ):
-    if db.query(Kecamatan).filter(Kecamatan.nama_kecamatan == req.name).first():
+    clean_name = req.name.strip()
+    if db.query(Kecamatan).filter(Kecamatan.nama_kecamatan == clean_name, Kecamatan.aktif.is_(True)).first():
         raise HTTPException(status_code=409, detail="Kecamatan sudah ada.")
-    d = Kecamatan(nama_kecamatan=req.name, kode_bps=req.bpsCode, punya_geojson=req.hasGeojson)
-    db.add(d)
+    existing_inactive = db.query(Kecamatan).filter(Kecamatan.nama_kecamatan == clean_name, Kecamatan.aktif.is_(False)).first()
+    if existing_inactive:
+        existing_inactive.aktif = True
+        existing_inactive.kode_bps = req.bpsCode or existing_inactive.kode_bps
+        d = existing_inactive
+    else:
+        d = Kecamatan(nama_kecamatan=clean_name, kode_bps=req.bpsCode, punya_geojson=req.hasGeojson)
+        db.add(d)
+    db.flush()
+    record_activity(
+        db,
+        jenis_aktivitas="KELOLA_MASTER",
+        entitas_target="kecamatan",
+        id_target=str(d.id),
+        ringkasan=f"{actor.nama_lengkap} menambahkan kecamatan '{d.nama_kecamatan}'.",
+        actor=actor,
+    )
     db.commit()
     db.refresh(d)
     return envelope({"id": d.id, "name": d.nama_kecamatan, "bpsCode": d.kode_bps, "hasGeojson": d.punya_geojson})
+
+
+@router.patch("/master/districts/{district_id}")
+def update_district(
+    district_id: int,
+    req: DistrictUpdateRequest,
+    db: Session = Depends(get_db),
+    actor: Pengguna = Depends(require_pimpinan_action),
+):
+    d = db.query(Kecamatan).filter(Kecamatan.id == district_id, Kecamatan.aktif.is_(True)).first()
+    if not d:
+        raise HTTPException(status_code=404, detail="Kecamatan tidak ditemukan.")
+    clean_name = req.name.strip()
+    dup = (
+        db.query(Kecamatan)
+        .filter(Kecamatan.nama_kecamatan == clean_name, Kecamatan.id != district_id, Kecamatan.aktif.is_(True))
+        .first()
+    )
+    if dup:
+        raise HTTPException(status_code=409, detail="Nama kecamatan sudah ada.")
+    old_name = d.nama_kecamatan
+    d.nama_kecamatan = clean_name
+    if req.bpsCode is not None:
+        d.kode_bps = req.bpsCode
+    if req.hasGeojson is not None:
+        d.punya_geojson = req.hasGeojson
+    record_activity(
+        db,
+        jenis_aktivitas="KELOLA_MASTER",
+        entitas_target="kecamatan",
+        id_target=str(d.id),
+        ringkasan=f"{actor.nama_lengkap} mengubah nama kecamatan '{old_name}' menjadi '{clean_name}'.",
+        actor=actor,
+    )
+    db.commit()
+    db.refresh(d)
+    return envelope({"id": d.id, "name": d.nama_kecamatan, "bpsCode": d.kode_bps, "hasGeojson": d.punya_geojson})
+
+
+@router.delete("/master/districts/{district_id}")
+def delete_district(
+    district_id: int,
+    db: Session = Depends(get_db),
+    actor: Pengguna = Depends(require_pimpinan_action),
+):
+    d = db.query(Kecamatan).filter(Kecamatan.id == district_id).first()
+    if not d:
+        raise HTTPException(status_code=404, detail="Kecamatan tidak ditemukan.")
+    d.aktif = False
+    record_activity(
+        db,
+        jenis_aktivitas="KELOLA_MASTER",
+        entitas_target="kecamatan",
+        id_target=str(d.id),
+        ringkasan=f"{actor.nama_lengkap} menonaktifkan kecamatan '{d.nama_kecamatan}'.",
+        actor=actor,
+    )
+    db.commit()
+    return envelope({"deleted": True, "id": district_id})
 
 
 @router.get("/master/categories")
@@ -159,9 +282,9 @@ def list_categories(db: Session = Depends(get_db)):
 def create_category(
     req: CategoryCreateRequest,
     db: Session = Depends(get_db),
-    _: Pengguna = Depends(require_pimpinan),
+    actor: Pengguna = Depends(require_pimpinan_action),
 ):
-    if db.query(Kategori).filter(Kategori.nama_kategori == req.name).first():
+    if db.query(Kategori).filter(Kategori.nama_kategori == req.name, Kategori.aktif.is_(True)).first():
         raise HTTPException(status_code=409, detail="Kategori sudah ada.")
     cat = Kategori(
         nama_kategori=req.name,
@@ -176,6 +299,15 @@ def create_category(
         bawaan_sistem=False,
     )
     db.add(cat)
+    db.flush()
+    record_activity(
+        db,
+        jenis_aktivitas="KELOLA_MASTER",
+        entitas_target="kategori",
+        id_target=str(cat.id),
+        ringkasan=f"{actor.nama_lengkap} menambahkan kategori dinamis '{cat.nama_kategori}'.",
+        actor=actor,
+    )
     db.commit()
     db.refresh(cat)
 
@@ -202,3 +334,27 @@ def create_category(
             reload_predictor()
 
     return envelope({"id": cat.id, "name": cat.nama_kategori, "subcategories": cat.subkategori_json})
+
+
+@router.delete("/master/categories/{category_id}")
+def delete_category(
+    category_id: int,
+    db: Session = Depends(get_db),
+    actor: Pengguna = Depends(require_pimpinan_action),
+):
+    cat = db.query(Kategori).filter(Kategori.id == category_id, Kategori.aktif.is_(True)).first()
+    if not cat:
+        raise HTTPException(status_code=404, detail="Kategori tidak ditemukan.")
+    if cat.bawaan_sistem:
+        raise HTTPException(status_code=400, detail="Kategori bawaan sistem tidak dapat dihapus.")
+    cat.aktif = False
+    record_activity(
+        db,
+        jenis_aktivitas="KELOLA_MASTER",
+        entitas_target="kategori",
+        id_target=str(cat.id),
+        ringkasan=f"{actor.nama_lengkap} menonaktifkan kategori dinamis '{cat.nama_kategori}'.",
+        actor=actor,
+    )
+    db.commit()
+    return envelope({"deleted": True, "id": category_id})

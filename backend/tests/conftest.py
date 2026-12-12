@@ -9,6 +9,8 @@ import tempfile
 # Pastikan SQLite sementara terisolasi dari database XAMPP utama sebelum import app
 _tmp_db = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
 _tmp_db.close()
+_tmp_ml_dir = Path(tempfile.mkdtemp(prefix="lentera_test_ml_"))
+(_tmp_ml_dir / "data").mkdir(parents=True, exist_ok=True)
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp_db.name).as_posix()}"
 os.environ["ML_MODE"] = "model"
 os.environ["RATE_LIMIT_ENABLED"] = "false"
@@ -22,6 +24,7 @@ import pytest
 
 from app.database import Base, SessionLocal, engine
 from app.main import app
+from app.services import ml_adapter
 from app.models import (
     EvaluasiModel,
     Kategori,
@@ -31,6 +34,9 @@ from app.models import (
     UnitPenanggungJawab,
 )
 from app.security import hash_password
+
+# Cegah tes menulis feedback uji ke ml/data/feedback_labels.jsonl produksi
+ml_adapter.ML_ROOT = _tmp_ml_dir
 
 
 def _seed_test_db() -> None:
