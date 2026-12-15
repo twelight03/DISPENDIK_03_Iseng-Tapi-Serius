@@ -29,6 +29,7 @@ frontend/dist/
 
 # Log, backup DB lokal, media demo lokal, dan file sistem operasi
 backend/backups/
+backend/uploads/
 backend/*.db
 demo-video/
 *.log

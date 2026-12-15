@@ -189,6 +189,7 @@ class Aduan(Base):
     kemiripan_duplikat: Mapped[float | None] = mapped_column(Float, nullable=True)
     selesai_terverifikasi: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     catatan_penyelesaian: Mapped[str | None] = mapped_column(Text, nullable=True)
+    bukti_foto_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
     diverifikasi_selesai_oleh: Mapped[str | None] = mapped_column(String(120), nullable=True)
     diverifikasi_selesai_pada: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
@@ -264,6 +265,7 @@ class TindakLanjut(Base):
     status_sesudah: Mapped[str] = mapped_column(String(32), nullable=False)
     catatan_tindakan: Mapped[str | None] = mapped_column(Text, nullable=True)
     hasil_penanganan: Mapped[str | None] = mapped_column(Text, nullable=True)
+    bukti_foto_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
     selesai_terverifikasi: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     dibuat_pada: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=now_wib)
 

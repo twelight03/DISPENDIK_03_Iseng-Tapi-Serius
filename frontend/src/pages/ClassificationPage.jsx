@@ -14,6 +14,7 @@ import {
 } from '../components/badges/StatusBadges';
 import { Pagination, usePagination } from '../components/common/Pagination';
 import { DuplicateComparisonBox } from '../components/DuplicateComparisonBox';
+import { BlurredPiiText } from '../components/BlurredPiiText';
 import { NlpDisclosurePanel } from '../components/nlp/NlpDisclosurePanel';
 
 const VERIFICATION_STYLES = {
@@ -616,7 +617,13 @@ export function ClassificationPage({
                     Teks aduan asli pelapor (read-only)
                   </div>
                   <p className="mt-1.5 max-w-[72ch] rounded-[6px] border border-[#D9E0E8] bg-[#FAFBFC] p-3.5 text-[13px] leading-relaxed text-[#111827]">
-                    &ldquo;{selectedComplaint.rawText}&rdquo;
+                    &ldquo;
+                    <BlurredPiiText
+                      key={selectedComplaint.id}
+                      text={selectedComplaint.rawText}
+                      complaintId={selectedComplaint.id}
+                    />
+                    &rdquo;
                   </p>
                 </div>
 

@@ -14,6 +14,18 @@ export function isApiConfigured() {
   return Boolean(API_BASE_URL);
 }
 
+export function resolveEvidencePhotoUrl(photoUrl) {
+  if (!photoUrl) return '';
+  if (/^(https?:|data:|blob:)/i.test(photoUrl)) return photoUrl;
+  if (!API_BASE_URL) return photoUrl;
+  try {
+    const origin = new URL(API_BASE_URL, window.location.origin).origin;
+    return `${origin}${photoUrl.startsWith('/') ? photoUrl : `/${photoUrl}`}`;
+  } catch {
+    return photoUrl;
+  }
+}
+
 export function getStoredToken() {
   try {
     return window.sessionStorage.getItem('lentera_token') || '';
@@ -218,6 +230,13 @@ export async function createComplaint(payload, existingComplaints = []) {
   };
 }
 
+export async function revealComplaintSensitiveText(id) {
+  if (API_BASE_URL && id) {
+    return fetchJson(`/complaints/${encodeURIComponent(id)}/sensitive-text`);
+  }
+  return { data: null, meta: { isSimulation: true }, error: null };
+}
+
 export async function importComplaintsBatch(rows, existingComplaints = []) {
   if (API_BASE_URL) {
     return fetchJson('/complaints/import', {
@@ -330,6 +349,45 @@ export async function updatePriority(id, payload, currentComplaint) {
   };
 }
 
+export async function uploadCompletionEvidence(id, file) {
+  if (API_BASE_URL) {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API_BASE_URL}/complaints/${encodeURIComponent(id)}/evidence`, {
+      method: 'POST',
+      headers: buildAuthHeaders(),
+      body: form,
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      const msg =
+        body?.error?.message ||
+        body?.detail ||
+        `Gagal mengunggah foto bukti (HTTP ${res.status}).`;
+      throw new Error(msg);
+    }
+    return body;
+  }
+
+  // Fallback simulasi lokal: ubah ke Data URL agar pratinjau foto langsung tampil
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Gagal membaca file foto bukti.'));
+    reader.readAsDataURL(file);
+  });
+  return {
+    data: {
+      photoUrl: dataUrl,
+      filename: file.name,
+      sizeBytes: file.size,
+      contentType: file.type,
+    },
+    meta: { isSimulation: true },
+    error: null,
+  };
+}
+
 export async function updateStatus(id, payload, currentComplaint) {
   if (API_BASE_URL) {
     return fetchJson(`/complaints/${encodeURIComponent(id)}/status`, {
@@ -380,6 +438,7 @@ export async function updateStatus(id, payload, currentComplaint) {
     nextCompletion = {
       verified: true,
       note: payload.completionVerification.note.trim(),
+      photoUrl: payload.completionPhotoUrl || payload.completionVerification?.photoUrl || null,
       verifiedBy: 'Operator Dispendik (Simulasi)',
       verifiedAt: nowIso,
     };

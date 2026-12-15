@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
+import re
 from typing import Optional
+import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import PlainTextResponse, Response
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from pydantic import BaseModel
 from sqlalchemy import asc, desc, or_
 from sqlalchemy.orm import Session
@@ -41,6 +44,23 @@ class PurgeComplaintsRequest(BaseModel):
     dateFrom: Optional[str] = None
     dateTo: Optional[str] = None
     category: Optional[str] = None
+
+
+EVIDENCE_UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads" / "bukti_penyelesaian"
+EVIDENCE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+MAX_EVIDENCE_BYTES = 5 * 1024 * 1024  # 5 MB
+_SAFE_EVIDENCE_NAME_RE = re.compile(r"^bukti_[A-Za-z0-9_-]+\.(jpg|png|webp)$")
+
+
+def _detect_image_type(raw: bytes) -> tuple[str, str] | None:
+    """Validasi magic bytes gambar asli (JPEG, PNG, WEBP) — bukan hanya ekstensi nama file."""
+    if len(raw) >= 3 and raw[:3] == b"\xff\xd8\xff":
+        return ("jpg", "image/jpeg")
+    if len(raw) >= 8 and raw[:8] == b"\x89PNG\r\n\x1a\n":
+        return ("png", "image/png")
+    if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return ("webp", "image/webp")
+    return None
 
 
 def _parse_date_bound(val: Optional[str], end_of_day: bool = False) -> Optional[datetime]:
@@ -351,6 +371,26 @@ async def import_batch(
     return envelope(result)
 
 
+@router.get("/evidence/{filename}")
+def get_evidence_photo(filename: str):
+    """Sajikan foto bukti penyelesaian secara aman (anti path-traversal + nosniff)."""
+    if not _SAFE_EVIDENCE_NAME_RE.match(filename):
+        raise HTTPException(status_code=400, detail="Nama file bukti tidak valid.")
+    target = (EVIDENCE_UPLOAD_DIR / filename).resolve()
+    if EVIDENCE_UPLOAD_DIR.resolve() not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404, detail="Foto bukti tidak ditemukan.")
+    ext = target.suffix.lower()
+    mime = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}.get(ext, "application/octet-stream")
+    return FileResponse(
+        path=target,
+        media_type=mime,
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, max-age=3600",
+        },
+    )
+
+
 @router.get("/{complaint_id}")
 def get_one(
     complaint_id: str,
@@ -361,6 +401,37 @@ def get_one(
     if not aduan:
         raise HTTPException(status_code=404, detail="Aduan tidak ditemukan.")
     return envelope(serialize_complaint(aduan, include_reporter=user is not None))
+
+
+@router.get("/{complaint_id}/sensitive-text")
+def reveal_sensitive_text(
+    complaint_id: str,
+    db: Session = Depends(get_db),
+    user: Optional[Pengguna] = Depends(get_optional_user),
+):
+    """Tampilkan teks asli (No. HP/NIK) atas permintaan petugas yang berwenang dan catat di audit log."""
+    if user is None and not settings.ALLOW_DEMO_ROLE_HEADER:
+        raise HTTPException(status_code=401, detail="Autentikasi petugas diperlukan untuk membuka data sensitif.")
+    aduan = db.query(Aduan).filter(Aduan.id == complaint_id).first()
+    if not aduan:
+        raise HTTPException(status_code=404, detail="Aduan tidak ditemukan.")
+    actor_name = user.nama_lengkap if user else "Operator Layanan Dispendik"
+    record_activity(
+        db,
+        jenis_aktivitas="BUKA_DATA_SENSITIF",
+        entitas_target="aduan",
+        id_target=complaint_id,
+        ringkasan=f"{actor_name} membuka tampilan data sensitif (HP/NIK) pada aduan {complaint_id}.",
+        actor=user,
+        commit=True,
+    )
+    return envelope(
+        {
+            "id": aduan.id,
+            "originalText": aduan.teks_asli or aduan.teks_tersensor,
+            "maskedText": aduan.teks_tersensor,
+        }
+    )
 
 
 @router.patch("/{complaint_id}/verify")
@@ -384,6 +455,64 @@ def change_priority(
 ):
     aduan = update_complaint_priority(db, complaint_id, req, actor=user)
     return envelope(serialize_complaint(aduan, include_reporter=True))
+
+
+@router.post("/{complaint_id}/evidence", status_code=201, dependencies=[Depends(rate_limit_ingest)])
+async def upload_evidence_photo(
+    complaint_id: str,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user: Optional[Pengguna] = Depends(get_optional_user),
+):
+    """Unggah foto bukti tindak lanjut sebelum aduan ditandai Selesai (JPG/PNG/WEBP maks. 5 MB)."""
+    if user is None and not settings.ALLOW_DEMO_ROLE_HEADER:
+        raise HTTPException(status_code=401, detail="Autentikasi operator diperlukan untuk mengunggah bukti foto.")
+    if user is not None and user.peran != "Operator":
+        raise HTTPException(status_code=403, detail="Hanya Operator yang dapat mengunggah foto bukti tindak lanjut.")
+
+    aduan = db.query(Aduan).filter(Aduan.id == complaint_id).first()
+    if not aduan:
+        raise HTTPException(status_code=404, detail="Aduan tidak ditemukan.")
+
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="File foto bukti kosong.")
+    if len(raw) > MAX_EVIDENCE_BYTES:
+        raise HTTPException(status_code=400, detail="Ukuran foto bukti maksimal 5 MB.")
+
+    detected = _detect_image_type(raw)
+    if not detected:
+        raise HTTPException(
+            status_code=400,
+            detail="Format file tidak didukung. Unggah foto asli berformat JPG, PNG, atau WEBP.",
+        )
+
+    ext, mime = detected
+    safe_id = re.sub(r"[^A-Za-z0-9_-]", "", complaint_id)
+    filename = f"bukti_{safe_id}_{uuid.uuid4().hex[:12]}.{ext}"
+    target = EVIDENCE_UPLOAD_DIR / filename
+    target.write_bytes(raw)
+
+    photo_url = f"/api/v1/complaints/evidence/{filename}"
+    actor_name = user.nama_lengkap if user else "Operator Layanan Dispendik"
+    record_activity(
+        db,
+        jenis_aktivitas="UNGGAH_BUKTI_FOTO",
+        entitas_target="aduan",
+        id_target=complaint_id,
+        ringkasan=f"{actor_name} mengunggah foto bukti penyelesaian untuk aduan {complaint_id} ({round(len(raw)/1024)} KB).",
+        detail={"filename": filename, "sizeBytes": len(raw), "contentType": mime},
+        actor=user,
+        commit=True,
+    )
+    return envelope(
+        {
+            "photoUrl": photo_url,
+            "filename": filename,
+            "sizeBytes": len(raw),
+            "contentType": mime,
+        }
+    )
 
 
 @router.patch("/{complaint_id}/status")

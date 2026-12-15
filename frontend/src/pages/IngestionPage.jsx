@@ -20,6 +20,7 @@ import {
   PriorityBadge,
 } from '../components/badges/StatusBadges';
 import { AllComplaintsTab } from '../components/ingestion/AllComplaintsTab';
+import { BlurredPiiText } from '../components/BlurredPiiText';
 
 const DEFAULT_DATETIME = '2026-12-08T10:30';
 
@@ -411,6 +412,17 @@ export function IngestionPage({ complaints, onAddComplaints, onSelectComplaint }
                         ? ` · Ditandai diduga mirip ${lastCreated.potentialDuplicateOf}`
                         : ''}
                     </p>
+
+                    <div className="mt-2.5 rounded-[6px] border border-[#D9E0E8] bg-white/95 px-3 py-2 text-[12px] leading-relaxed text-[#111827]">
+                      <div className="mb-1 text-[11px] font-semibold text-[#4B5563]">
+                        Pratinjau teks tersimpan (No. HP &amp; NIK otomatis diburamkan — klik untuk melihat)
+                      </div>
+                      <BlurredPiiText
+                        key={lastCreated.id}
+                        text={lastCreated.rawText}
+                        complaintId={lastCreated.id}
+                      />
+                    </div>
 
                     {needsReview && (
                       <div className="mt-2 rounded-[6px] border border-[#FDE68A] bg-white/80 px-3 py-2 text-[11px] leading-relaxed text-[#7A271A]">

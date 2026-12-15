@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Clock, Lock, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Camera, CheckCircle2, Clock, ExternalLink, Lock, ShieldCheck, Trash2 } from 'lucide-react';
 import { useRole } from '../context/RoleContext';
 import { STATUSES } from '../data/referenceData';
-import { updateStatus } from '../services/lenteraApi';
+import {
+  resolveEvidencePhotoUrl,
+  updateStatus,
+  uploadCompletionEvidence,
+} from '../services/lenteraApi';
 import {
   getAllowedNextStatuses,
   isTransitionAllowed,
@@ -16,6 +20,7 @@ import {
   SimulationBadge,
   StatusBadge,
 } from '../components/badges/StatusBadges';
+import { BlurredPiiText } from '../components/BlurredPiiText';
 import { Pagination, usePagination } from '../components/common/Pagination';
 
 const TAB_LIST = [
@@ -52,6 +57,10 @@ export function MonitoringPage({
   const [returnReason, setReturnReason] = useState('');
   const [completionNote, setCompletionNote] = useState('');
   const [completionVerified, setCompletionVerified] = useState(false);
+  const [completionPhotoFile, setCompletionPhotoFile] = useState(null);
+  const [completionPhotoPreview, setCompletionPhotoPreview] = useState('');
+  const [completionPhotoError, setCompletionPhotoError] = useState('');
+  const photoInputRef = useRef(null);
 
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
@@ -119,8 +128,52 @@ export function MonitoringPage({
     setReturnReason('');
     setCompletionNote('');
     setCompletionVerified(false);
+    setCompletionPhotoFile(null);
+    setCompletionPhotoPreview('');
+    setCompletionPhotoError('');
+    if (photoInputRef.current) photoInputRef.current.value = '';
     setSaveError(null);
   }, [selectedComplaint, responsibleUnits]);
+
+  useEffect(() => {
+    return () => {
+      if (completionPhotoPreview && completionPhotoPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(completionPhotoPreview);
+      }
+    };
+  }, [completionPhotoPreview]);
+
+  const handlePhotoSelect = (event) => {
+    const file = event.target.files?.[0];
+    setCompletionPhotoError('');
+    if (!file) return;
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      setCompletionPhotoError('Format foto harus JPG, PNG, atau WEBP.');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setCompletionPhotoError('Ukuran foto bukti maksimal 5 MB.');
+      event.target.value = '';
+      return;
+    }
+    if (completionPhotoPreview && completionPhotoPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(completionPhotoPreview);
+    }
+    setCompletionPhotoFile(file);
+    setCompletionPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const handleRemovePhoto = () => {
+    if (completionPhotoPreview && completionPhotoPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(completionPhotoPreview);
+    }
+    setCompletionPhotoFile(null);
+    setCompletionPhotoPreview('');
+    setCompletionPhotoError('');
+    if (photoInputRef.current) photoInputRef.current.value = '';
+  };
 
   const unitOptions = useMemo(() => {
     const set = new Set(responsibleUnits);
@@ -138,6 +191,7 @@ export function MonitoringPage({
       returnReason,
       completionNote,
       completionVerified,
+      hasCompletionPhoto: Boolean(completionPhotoFile),
     });
   }, [
     selectedComplaint,
@@ -147,6 +201,7 @@ export function MonitoringPage({
     returnReason,
     completionNote,
     completionVerified,
+    completionPhotoFile,
   ]);
 
   const handleSaveStatus = async (e) => {
@@ -158,6 +213,12 @@ export function MonitoringPage({
     setSaveMessage(null);
 
     try {
+      let uploadedPhotoUrl = null;
+      if (targetStatus === 'Selesai' && completionPhotoFile) {
+        const upRes = await uploadCompletionEvidence(selectedComplaint.id, completionPhotoFile);
+        uploadedPhotoUrl = upRes?.data?.photoUrl || null;
+      }
+
       const res = await updateStatus(
         selectedComplaint.id,
         {
@@ -165,9 +226,14 @@ export function MonitoringPage({
           assignedUnit: draftUnit,
           progressNote,
           returnReason,
+          completionPhotoUrl: uploadedPhotoUrl || undefined,
           completionVerification:
             targetStatus === 'Selesai'
-              ? { verified: completionVerified, note: completionNote }
+              ? {
+                  verified: completionVerified,
+                  note: completionNote,
+                  photoUrl: uploadedPhotoUrl || undefined,
+                }
               : undefined,
         },
         selectedComplaint
@@ -440,7 +506,13 @@ export function MonitoringPage({
                   {selectedComplaint.category}
                 </p>
                 <div className="mt-2 rounded-[6px] border border-[#E5EAF0] bg-white px-3 py-2.5 text-[12px] leading-relaxed text-[#4B5563]">
-                  &ldquo;{selectedComplaint.rawText}&rdquo;
+                  &ldquo;
+                  <BlurredPiiText
+                    key={selectedComplaint.id}
+                    text={selectedComplaint.rawText}
+                    complaintId={selectedComplaint.id}
+                  />
+                  &rdquo;
                 </div>
               </div>
 
@@ -465,6 +537,37 @@ export function MonitoringPage({
                       <p className="rounded-[6px] border border-[#A7F3D0] bg-white p-2.5 text-[#111827]">
                         {selectedComplaint.completionVerification.note}
                       </p>
+                    )}
+                    {(selectedComplaint.completionPhotoUrl ||
+                      selectedComplaint.completionVerification?.photoUrl) && (
+                      <div className="rounded-[6px] border border-[#A7F3D0] bg-white p-2.5">
+                        <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-[#065F46]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Foto bukti penyelesaian</span>
+                          </span>
+                          <a
+                            href={resolveEvidencePhotoUrl(
+                              selectedComplaint.completionPhotoUrl ||
+                                selectedComplaint.completionVerification?.photoUrl
+                            )}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[#163A5F] hover:underline"
+                          >
+                            <span>Buka penuh</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        </div>
+                        <img
+                          src={resolveEvidencePhotoUrl(
+                            selectedComplaint.completionPhotoUrl ||
+                              selectedComplaint.completionVerification?.photoUrl
+                          )}
+                          alt={`Bukti penyelesaian ${selectedComplaint.id}`}
+                          className="max-h-48 w-full rounded-[5px] border border-[#D9E0E8] object-cover"
+                        />
+                      </div>
                     )}
                     <p className="text-[#065F46]">
                       Diverifikasi oleh{' '}
@@ -640,6 +743,76 @@ export function MonitoringPage({
                           <div className="flex items-center gap-2 text-[12px] font-semibold text-[#163A5F]">
                             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                             <span>Verifikasi Penyelesaian Wajib (Completion Gate)</span>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="monitoring-completion-photo"
+                              className="block text-[12px] font-semibold text-[#111827]"
+                            >
+                              Foto bukti penyelesaian <span className="text-[#B42318]">*</span>
+                            </label>
+                            <input
+                              ref={photoInputRef}
+                              id="monitoring-completion-photo"
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              disabled={!isOperator}
+                              onChange={handlePhotoSelect}
+                              className="sr-only"
+                            />
+                            {!completionPhotoPreview ? (
+                              <label
+                                htmlFor="monitoring-completion-photo"
+                                className={`mt-1.5 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[6px] border border-dashed border-[#758394] bg-white px-3 py-4 text-center transition-colors hover:border-[#163A5F] hover:bg-[#F8FAFC] ${
+                                  !isOperator ? 'pointer-events-none opacity-60' : ''
+                                }`}
+                              >
+                                <Camera className="h-5 w-5 text-[#163A5F]" aria-hidden="true" />
+                                <span className="text-[12px] font-medium text-[#111827]">
+                                  Klik untuk unggah foto bukti lapangan
+                                </span>
+                                <span className="text-[11px] text-[#596370]">
+                                  Format JPG, PNG, atau WEBP · Maks. 5 MB
+                                </span>
+                              </label>
+                            ) : (
+                              <div className="mt-1.5 rounded-[6px] border border-[#CBD5E1] bg-white p-2.5">
+                                <img
+                                  src={completionPhotoPreview}
+                                  alt="Pratinjau foto bukti penyelesaian"
+                                  className="max-h-44 w-full rounded-[5px] border border-[#E5EAF0] object-cover"
+                                />
+                                <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+                                  <span className="truncate font-medium text-[#111827]">
+                                    {completionPhotoFile?.name} (
+                                    {Math.max(1, Math.round((completionPhotoFile?.size || 0) / 1024))}{' '}
+                                    KB)
+                                  </span>
+                                  <div className="flex shrink-0 items-center gap-1.5">
+                                    <label
+                                      htmlFor="monitoring-completion-photo"
+                                      className="cursor-pointer rounded-[4px] border border-[#CBD5E1] bg-white px-2 py-1 font-medium text-[#163A5F] hover:bg-[#F4F6F9]"
+                                    >
+                                      Ganti
+                                    </label>
+                                    <button
+                                      type="button"
+                                      onClick={handleRemovePhoto}
+                                      className="inline-flex items-center gap-1 rounded-[4px] border border-[#FECDCA] bg-[#FEF3F2] px-2 py-1 font-medium text-[#B42318] hover:bg-[#FEE4E2]"
+                                    >
+                                      <Trash2 className="h-3 w-3" aria-hidden="true" />
+                                      <span>Hapus</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                            {completionPhotoError && (
+                              <p className="mt-1 text-[11px] font-medium text-[#B42318]">
+                                {completionPhotoError}
+                              </p>
+                            )}
                           </div>
 
                           <div>

@@ -32,6 +32,7 @@ export function validateStatusTransition({
   returnReason,
   completionNote,
   completionVerified,
+  hasCompletionPhoto = true,
 }) {
   if (!targetStatus) {
     return { valid: false, code: 'VALIDATION_ERROR', message: 'Pilih status tujuan terlebih dahulu.' };
@@ -86,12 +87,13 @@ export function validateStatusTransition({
   if (currentStatus === 'Menunggu Konfirmasi' && targetStatus === 'Selesai') {
     const noteOk = String(completionNote || '').trim().length > 0;
     const verifiedOk = completionVerified === true;
-    if (!noteOk || !verifiedOk) {
+    const photoOk = hasCompletionPhoto === true;
+    if (!photoOk || !noteOk || !verifiedOk) {
       return {
         valid: false,
         code: 'VALIDATION_ERROR',
         message:
-          'Isi catatan hasil penanganan dan centang konfirmasi verifikasi penyelesaian sebelum menutup kasus.',
+          'Unggah foto bukti penyelesaian, isi catatan hasil penanganan, dan centang konfirmasi verifikasi sebelum menutup kasus.',
       };
     }
   }

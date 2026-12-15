@@ -1,5 +1,6 @@
 import { ArrowUpRight, Copy, Layers } from 'lucide-react';
 import { formatDateTimeId } from '../utils/formatters';
+import { BlurredPiiText } from './BlurredPiiText';
 
 /**
  * Kotak perbandingan langsung laporan yang terindikasi mirip / duplikat (2 arah).
@@ -131,7 +132,13 @@ export function DuplicateComparisonBox({ complaint, allComplaints = [], onOpenCo
               </div>
 
               <p className="mt-1.5 rounded-[5px] border border-[#EEF2F6] bg-[#FAFBFC] px-2.5 py-2 text-[12px] leading-relaxed text-[#334155]">
-                “{partner.rawText}”
+                “
+                <BlurredPiiText
+                  key={partner.id}
+                  text={partner.rawText}
+                  complaintId={partner.id}
+                />
+                ”
               </p>
 
               {!sameCategory && (

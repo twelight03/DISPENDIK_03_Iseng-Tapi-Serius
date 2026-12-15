@@ -45,9 +45,27 @@ async def http_exception_handler(_: Request, exc: HTTPException):
     )
 
 
+from sqlalchemy import inspect as sa_inspect, text as sa_text
+
+
+def _ensure_evidence_columns():
+    """Tambahkan kolom bukti_foto_url secara aman jika database lama belum memilikinya."""
+    try:
+        insp = sa_inspect(engine)
+        for tbl in ("aduan", "tindak_lanjut"):
+            if insp.has_table(tbl):
+                cols = {c["name"] for c in insp.get_columns(tbl)}
+                if "bukti_foto_url" not in cols:
+                    with engine.begin() as conn:
+                        conn.execute(sa_text(f"ALTER TABLE {tbl} ADD COLUMN bukti_foto_url VARCHAR(255) NULL"))
+    except Exception:
+        pass
+
+
 @app.on_event("startup")
 def on_startup():
     Base.metadata.create_all(bind=engine)
+    _ensure_evidence_columns()
 
 
 @app.get("/health")

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { Camera, ExternalLink, ShieldCheck, X } from 'lucide-react';
+import { resolveEvidencePhotoUrl } from '../services/lenteraApi';
 import { formatDateTimeId } from '../utils/formatters';
 import {
   ConfidenceTierBadge,
@@ -8,6 +9,7 @@ import {
   StatusBadge,
 } from './badges/StatusBadges';
 import { DuplicateComparisonBox } from './DuplicateComparisonBox';
+import { BlurredPiiText } from './BlurredPiiText';
 import { NlpDisclosurePanel } from './nlp/NlpDisclosurePanel';
 
 const FACTOR_LABELS = {
@@ -130,7 +132,13 @@ export function ComplaintDetailDialog({
                 Teks aduan asli pelapor (disimpan utuh)
               </h2>
               <p className="mt-1.5 max-w-[70ch] rounded-[6px] border border-[#D9E0E8] bg-[#FAFBFC] p-3.5 text-[13px] leading-relaxed text-[#111827]">
-                &ldquo;{complaint.rawText}&rdquo;
+                &ldquo;
+                <BlurredPiiText
+                  key={complaint.id}
+                  text={complaint.rawText}
+                  complaintId={complaint.id}
+                />
+                &rdquo;
               </p>
             </section>
 
@@ -231,6 +239,70 @@ export function ComplaintDetailDialog({
                 </ul>
               </section>
             )}
+
+            {complaint.status === 'Selesai' &&
+              (complaint.completionVerification?.note ||
+                complaint.completionPhotoUrl ||
+                complaint.completionVerification?.photoUrl) && (
+                <section
+                  aria-labelledby="dialog-completion-heading"
+                  className="rounded-[8px] border border-[#A7F3D0] bg-[#ECFDF5] p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2
+                      id="dialog-completion-heading"
+                      className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0E6245]"
+                    >
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      <span>Bukti Verifikasi Penyelesaian</span>
+                    </h2>
+                    {complaint.completionVerification?.verifiedBy && (
+                      <span className="text-[11px] text-[#065F46]">
+                        {complaint.completionVerification.verifiedBy}
+                        {complaint.completionVerification.verifiedAt
+                          ? ` · ${formatDateTimeId(complaint.completionVerification.verifiedAt)}`
+                          : ''}
+                      </span>
+                    )}
+                  </div>
+                  {complaint.completionVerification?.note && (
+                    <p className="mt-2 rounded-[6px] border border-[#A7F3D0] bg-white p-3 text-[12px] leading-relaxed text-[#111827]">
+                      {complaint.completionVerification.note}
+                    </p>
+                  )}
+                  {(complaint.completionPhotoUrl ||
+                    complaint.completionVerification?.photoUrl) && (
+                    <div className="mt-2.5 rounded-[6px] border border-[#A7F3D0] bg-white p-2.5">
+                      <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-[#065F46]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Foto bukti lapangan</span>
+                        </span>
+                        <a
+                          href={resolveEvidencePhotoUrl(
+                            complaint.completionPhotoUrl ||
+                              complaint.completionVerification?.photoUrl
+                          )}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-[#163A5F] hover:underline"
+                        >
+                          <span>Buka ukuran penuh</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      </div>
+                      <img
+                        src={resolveEvidencePhotoUrl(
+                          complaint.completionPhotoUrl ||
+                            complaint.completionVerification?.photoUrl
+                        )}
+                        alt={`Foto bukti penyelesaian ${complaint.id}`}
+                        className="max-h-64 w-full rounded-[5px] border border-[#D9E0E8] object-cover"
+                      />
+                    </div>
+                  )}
+                </section>
+              )}
 
             <section aria-labelledby="dialog-history-heading">
               <h2

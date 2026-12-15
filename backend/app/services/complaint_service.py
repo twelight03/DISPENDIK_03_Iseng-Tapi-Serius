@@ -412,6 +412,12 @@ def update_complaint_status(
         cv = req.completionVerification or {}
         comp_verified = req.completionVerified if req.completionVerified is not None else bool(cv.get("verified"))
         comp_note = (req.completionNote or cv.get("note") or "").strip()
+        comp_photo = (req.completionPhotoUrl or cv.get("photoUrl") or "").strip() or None
+        if comp_photo and not comp_photo.startswith("/api/v1/complaints/evidence/"):
+            raise HTTPException(
+                status_code=400,
+                detail="URL bukti foto penyelesaian tidak valid. Unggah foto melalui formulir bukti resmi.",
+            )
         action_note = (req.note or req.progressNote or req.returnReason or "").strip()
 
         # Mandatory Completion Gate
@@ -434,6 +440,8 @@ def update_complaint_status(
                 )
             aduan.selesai_terverifikasi = True
             aduan.catatan_penyelesaian = comp_note
+            if comp_photo:
+                aduan.bukti_foto_url = comp_photo
             aduan.diverifikasi_selesai_oleh = actor_name
             aduan.diverifikasi_selesai_pada = now_wib()
 
@@ -453,6 +461,7 @@ def update_complaint_status(
                 status_sesudah=new_status,
                 catatan_tindakan=action_note or None,
                 hasil_penanganan=comp_note or None,
+                bukti_foto_url=comp_photo,
                 selesai_terverifikasi=(new_status == "Selesai" and comp_verified),
             )
         )

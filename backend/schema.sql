@@ -172,6 +172,7 @@ CREATE TABLE IF NOT EXISTS aduan (
   kemiripan_duplikat        DECIMAL(4, 3)  NULL,
   selesai_terverifikasi     BOOLEAN        NOT NULL DEFAULT FALSE,
   catatan_penyelesaian      TEXT           NULL,
+  bukti_foto_url            VARCHAR(255)   NULL,
   diverifikasi_selesai_oleh VARCHAR(120)   NULL,
   diverifikasi_selesai_pada DATETIME       NULL,
 
@@ -243,6 +244,7 @@ CREATE TABLE IF NOT EXISTS tindak_lanjut (
                         ) NOT NULL,
   catatan_tindakan      TEXT         NULL,
   hasil_penanganan      TEXT         NULL,
+  bukti_foto_url        VARCHAR(255) NULL,
   selesai_terverifikasi BOOLEAN      NOT NULL DEFAULT FALSE,
   dibuat_pada           DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_tindak_lanjut_aduan FOREIGN KEY (id_aduan) REFERENCES aduan(id) ON DELETE CASCADE,

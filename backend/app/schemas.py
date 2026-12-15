@@ -89,6 +89,7 @@ class ComplaintStatusUpdateRequest(BaseModel):
     returnReason: Optional[str] = None
     completionVerified: Optional[bool] = None
     completionNote: Optional[str] = None
+    completionPhotoUrl: Optional[str] = Field(default=None, max_length=255)
     completionVerification: Optional[Dict[str, Any]] = None
 
 
@@ -168,11 +169,13 @@ def serialize_complaint(row, include_reporter: bool = False) -> Dict[str, Any]:
         "duplicateSimilarity": row.kemiripan_duplikat,
         "completionVerified": bool(row.selesai_terverifikasi),
         "completionNote": row.catatan_penyelesaian,
+        "completionPhotoUrl": row.bukti_foto_url,
         "completionVerifiedBy": row.diverifikasi_selesai_oleh,
         "completionVerifiedAt": fmt_iso_wib(row.diverifikasi_selesai_pada),
         "completionVerification": {
             "verified": bool(row.selesai_terverifikasi),
             "note": row.catatan_penyelesaian or "",
+            "photoUrl": row.bukti_foto_url,
             "verifiedBy": row.diverifikasi_selesai_oleh,
             "verifiedAt": fmt_iso_wib(row.diverifikasi_selesai_pada),
         },
